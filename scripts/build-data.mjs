@@ -5,6 +5,7 @@ import { LEAGUES, LEAGUE_KEYS } from '../js/config.js';
 import { buildLeagueData } from '../js/espn.js';
 import { fetchMarketQuotes, nameKey } from '../js/odds.js';
 import { scalarRows } from '../js/ladders.js';
+import { bestBets } from '../js/props.js';
 import { buildTeamData } from '../js/teams.js';
 import { fetchInjuries } from '../js/injuries.js';
 import { fetchRoster } from '../js/roster.js';
@@ -42,6 +43,15 @@ for (const key of keys) {
     console.log(`  markets: Kalshi ${odds.venues.K ? by('K') : 'unavailable'}${cfg.kalshiScalar ? `, ladders/escalators ${odds.scalars.length}` : ''}`);
     for (const line of odds.log.slice(0, 8)) console.log(`  ! ${line}`);
     await writeFile(new URL(`${key}-odds.json`, outDir), JSON.stringify(odds));
+    // Every listed yes/no prop with the player's last-10 record at that line (what Best Bets ranks).
+    if (odds.quotes.length) {
+      console.log(`::group::Kalshi props ${cfg.label}`);
+      const rows = bestBets(data.players, cfg.markets, odds.quotes, nameKey, { window: 10, minGames: 5, minRate: 0 });
+      for (const r of rows) {
+        console.log(`${r.best.date} ${r.player.name} (${r.player.team}) ${r.line}+ ${r.market.label}: Kalshi ${Math.round(r.best.price * 100)}% | L10 ${r.hits}/${r.n} [${r.values.join(' ')}] | edge ${Math.round(r.edge * 100)}`);
+      }
+      console.log('::endgroup::');
+    }
     // Ladder / escalator values in the log, matching the site's check (last 10 games).
     if (odds.scalars.length) {
       console.log(`::group::Ladders ${cfg.label}`);
