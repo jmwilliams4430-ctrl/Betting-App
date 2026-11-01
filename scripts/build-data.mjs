@@ -46,7 +46,9 @@ for (const key of keys) {
     // Every listed yes/no prop with the player's last-10 record at that line (what Best Bets ranks).
     if (odds.quotes.length) {
       console.log(`::group::Kalshi props ${cfg.label}`);
-      const rows = bestBets(data.players, cfg.markets, odds.quotes, nameKey, { window: 10, minGames: 5, minRate: 0 });
+      // Only props worth a look (7+ of 10, priced 40-92%), so the log stays readable.
+      const rows = bestBets(data.players, cfg.markets, odds.quotes, nameKey, { window: 10, minGames: 5, minRate: 0 })
+        .filter((r) => r.hits >= 7 && r.best.price >= 0.4 && r.best.price <= 0.92);
       for (const r of rows) {
         console.log(`${r.best.date} ${r.player.name} (${r.player.team}) ${r.line}+ ${r.market.label}: Kalshi ${Math.round(r.best.price * 100)}% | L10 ${r.hits}/${r.n} [${r.values.join(' ')}] | edge ${Math.round(r.edge * 100)}`);
       }
