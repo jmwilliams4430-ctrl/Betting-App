@@ -5,7 +5,7 @@ import { buildTeamData } from './teams.js';
 import { fetchInjuries, injuriesByTeam, returningPlayers } from './injuries.js';
 import { fetchRoster, searchPlayers } from './roster.js';
 import { scalarRows } from './ladders.js';
-import { computeRows, onePerPlayer, lineStats, sampleGames, bestLine, bestUnderLine, formatNote, bestBets, americanOdds, defenseVsPosition, usualValue, activePlayers, median, upcomingGames, dvpGroupOf } from './props.js';
+import { computeRows, onePerPlayer, lineStats, sampleGames, bestLine, bestUnderLine, formatNote, bestBets, americanOdds, defenseVsPosition, usualValue, activePlayers, median, upcomingGames, dvpGroupOf, rangeStats, rangeFromLadder, smoothedRate } from './props.js';
 
 const STATIC_MAX_AGE = 36 * 3600e3; // pre-built data/*.json older than this triggers a live pull
 const CACHE_MAX_AGE = 3 * 3600e3;
@@ -60,6 +60,7 @@ const state = {
   betsKind: 'props', // Best bets: 'props' (yes/no lines) or 'ladders' (ladders + escalators)
   pick: null, // Players tab: { league, id, name, pos, team, teamId }
   pickMarket: null,
+  ranges: {}, // Players tab range checker: "playerId:marketId" -> { lo, hi }
   expanded: null, // "playerId:marketId"
   custom: {}, // "playerId:marketId" -> custom line
   loading: false,
@@ -162,7 +163,7 @@ async function ensureOdds(force = false) {
     }
   }
   state.odds[key] = { quotes, scalars, venues, log: live.log, fetchedAt: Date.now(), loading: false };
-  if (key === state.league && state.view === 'bets') render();
+  if (key === state.league && (state.view === 'bets' || state.view === 'players')) render();
 }
 
 const hasMatchups = (key) => Boolean(LEAGUES[key].teamStats);
@@ -1085,7 +1086,47 @@ function renderPlayerCard(d) {
     <div class="pl-sub">${esc(label)}${look.loading ? ' · updating…' : ''}</div>
     ${tiles ? `<div class="tiles">${tiles}</div>` : ''}
     ${propBox}
+    ${m ? rangeBox(p, m, games) : ''}
     ${gameLogTable(games, cfg)}
+  </div>`;
+}
+
+// Range checker: how often he landed between two numbers, and what Kalshi's "X+" prices
+// say that range is worth (so a range priced above it is worse than the matching over/under).
+function rangeBox(p, m, games) {
+  const values = games.map((g) => m.value(g) ?? 0);
+  const key = `${p.id}:${m.id}`;
+  const mid = median(values);
+  const step = m.ladder[1] - m.ladder[0] >= 5 ? 5 : 1;
+  const def = { lo: Math.max(0, Math.floor((mid * 0.85) / step) * step), hi: Math.ceil((mid * 1.15) / step) * step - 1 };
+  const r = state.ranges[key] || def;
+  const st = rangeStats(values, r.lo, r.hi);
+  const est = smoothedRate(st.hits, st.n);
+  const odds = state.odds[state.league];
+  const rungs = ((odds && odds.quotes) || []).filter((q) => q.m === m.id && nameKey(q.name) === nameKey(p.name));
+  const soonest = rungs.reduce((d, q) => (!d || q.date < d ? q.date : d), '');
+  const fair = rungs.length ? rangeFromLadder(rungs.filter((q) => q.date === soonest).map((q) => ({ line: q.line, price: q.price })), r.lo, r.hi) : null;
+  const chips = [...st.arr].reverse().map((ok, i) => `<span class="rg ${ok ? 'in' : ''}">${fmt(values[values.length - 1 - i])}</span>`).join('');
+  let price = '';
+  if (fair) {
+    price = `<p class="rg-price">Kalshi's ${esc(m.label)} prices put ${r.lo}–${r.hi} at about <b>${pct(fair.fair)}</b> (${r.lo}+ at ${pct(fair.low)} minus ${r.hi + 1}+ at ${pct(fair.high)}).
+      He landed there ${pct(est)} of the time, adjusted for the sample: ${est > fair.fair + 0.05 ? '<span class="up">worth a look if the range is priced near that</span>' : est < fair.fair - 0.05 ? '<span class="down">the range is a worse bet than his record</span>' : 'about fair'}.
+      If Kalshi's range price is above ${pct(fair.fair)}, the matching over / "No" is the better buy.</p>`;
+  } else if (rungs.length) {
+    price = `<p class="rg-price muted">Kalshi only lists ${esc(m.label)} lines from ${Math.min(...rungs.map((q) => q.line))} to ${Math.max(...rungs.map((q) => q.line))} for him, so this range can't be priced from them.</p>`;
+  } else if (LEAGUES[state.league].kalshiSeries) {
+    price = `<p class="rg-price muted">${odds && odds.loading ? 'Loading Kalshi prices…' : `No Kalshi ${esc(m.label)} prices listed for him right now.`}</p>`;
+  }
+  return `<div class="detail range">
+    <h4>Range check — ${esc(m.label)}</h4>
+    <div class="custom">
+      <label>From <input type="number" inputmode="numeric" min="0" data-range="lo" data-key="${esc(key)}" value="${r.lo}"></label>
+      <label>to <input type="number" inputmode="numeric" min="0" data-range="hi" data-key="${esc(key)}" value="${r.hi}"></label>
+      <span class="res">in range <b>${st.hits}/${st.n}</b> (${Math.round(st.rate * 100)}%)</span>
+    </div>
+    <div class="rg-row">${chips}</div>
+    <p class="rg-price muted">Oldest → newest; green = landed in range.</p>
+    ${price}
   </div>`;
 }
 
@@ -1191,6 +1232,7 @@ $('view').addEventListener('click', (e) => {
   if (state.view === 'players') {
     ensureRoster();
     ensurePlayerGames();
+    ensureOdds();
   }
 });
 
@@ -1301,6 +1343,17 @@ $('results').addEventListener('click', async (e) => {
   }
 });
 
+$('results').addEventListener('change', (e) => {
+  const input = e.target.closest('[data-range]');
+  if (!input) return;
+  const key = input.dataset.key;
+  const box = input.closest('.range');
+  const lo = Math.max(0, Number(box.querySelector('[data-range="lo"]').value) || 0);
+  const hi = Math.max(lo, Number(box.querySelector('[data-range="hi"]').value) || 0);
+  state.ranges[key] = { lo, hi };
+  render();
+});
+
 $('results').addEventListener('keydown', (e) => {
   if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-dvp]')) {
     e.preventDefault();
@@ -1330,4 +1383,5 @@ if (state.view === 'matchups') {
 if (state.view === 'players') {
   ensureRoster();
   ensurePlayerGames();
+  ensureOdds();
 }

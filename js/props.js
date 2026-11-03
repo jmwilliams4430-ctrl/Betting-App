@@ -285,3 +285,38 @@ export function upcomingGames(schedule) {
   }
   return games.sort((a, b) => String(a.t).localeCompare(String(b.t)));
 }
+
+// ---------- Ranges: "lands between lo and hi" ----------
+
+// How many games landed in [lo, hi] (inclusive), most recent first.
+export function rangeStats(values, lo, hi) {
+  const arr = values.map((v) => v >= lo && v <= hi);
+  const hits = arr.filter(Boolean).length;
+  return { lo, hi, hits, n: values.length, rate: values.length ? hits / values.length : 0, arr };
+}
+
+/**
+ * The price a range "should" have from Kalshi's own "X+" prices for the same player and stat:
+ * P(X >= lo) - P(X >= hi + 1). rungs: [{ line, price }]. Prices between listed lines are
+ * interpolated; a bound outside the listed lines returns null (0 or less counts as certain).
+ */
+export function rangeFromLadder(rungs, lo, hi) {
+  const pts = [...rungs].sort((a, b) => a.line - b.line);
+  const atLeast = (x) => {
+    if (x <= 0) return 1;
+    if (!pts.length || x < pts[0].line || x > pts[pts.length - 1].line) return null;
+    for (let i = 0; i < pts.length; i++) {
+      if (pts[i].line === x) return pts[i].price;
+      if (pts[i].line > x) {
+        const a = pts[i - 1];
+        const b = pts[i];
+        return a.price + ((x - a.line) / (b.line - a.line)) * (b.price - a.price);
+      }
+    }
+    return null;
+  };
+  const p1 = atLeast(lo);
+  const p2 = atLeast(hi + 1);
+  if (p1 === null || p2 === null) return null;
+  return { fair: Math.max(0, p1 - p2), low: p1, high: p2 };
+}

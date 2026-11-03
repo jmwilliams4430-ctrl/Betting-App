@@ -246,3 +246,17 @@ test('anytime TD under means no TD, never "under 2"', () => {
   assert.equal(bestUnderLine({ id: '1', name: 'R B', games }, anyTd, { ...o, minRate: 0.7 }).line, 1);
   assert.equal(bestUnderLine({ id: '1', name: 'R B', games }, anyTd, { ...o, minRate: 0.8 }), null);
 });
+
+test('ranges: games in the window and the price implied by the X+ ladder', async () => {
+  const { rangeStats, rangeFromLadder } = await import('../js/props.js');
+  const st = rangeStats([38, 27, 27, 29, 26, 32, 28, 17, 17, 26], 25, 29);
+  assert.equal(st.hits, 6);
+  assert.deepEqual(st.arr.slice(0, 3), [false, true, true]);
+  const rungs = [{ line: 175, price: 0.8 }, { line: 200, price: 0.68 }, { line: 225, price: 0.53 }, { line: 250, price: 0.4 }, { line: 300, price: 0.15 }];
+  const r = rangeFromLadder(rungs, 200, 249); // 200+ minus 250+
+  assert.ok(Math.abs(r.fair - 0.28) < 1e-9);
+  const mid = rangeFromLadder(rungs, 195, 280); // interpolated: 195+ ~0.704, 281+ ~0.245
+  assert.ok(Math.abs(mid.low - 0.704) < 1e-9 && Math.abs(mid.high - 0.245) < 1e-9);
+  assert.equal(rangeFromLadder(rungs, 100, 200), null, 'below the lowest listed line');
+  assert.equal(rangeFromLadder(rungs, 0, 199).low, 1);
+});

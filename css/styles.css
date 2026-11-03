@@ -184,6 +184,15 @@ button, select, input { font: inherit; color: inherit; }
 .dvp-games .when, .dvp-games .muted { color: var(--muted); }
 .dvp-games .who { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+/* Range checker (Players) */
+.range .custom label { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); }
+.range .custom input { width: 72px; background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; font-size: 15px; }
+.rg-row { display: flex; flex-wrap: wrap; gap: 4px; }
+.rg { min-width: 30px; text-align: center; font-size: 12.5px; font-variant-numeric: tabular-nums; padding: 2px 5px; border-radius: 6px; border: 1px solid var(--line); color: var(--muted); }
+.rg.in { border-color: var(--accent); color: var(--accent); font-weight: 700; }
+.rg-price { font-size: 13px; color: var(--muted); margin: 10px 0 0; }
+.rg-price b { color: var(--text); }
+
 /* Ladders */
 .bets-kind { margin-top: 8px; }
 .score.neg .frac { color: var(--muted); font-size: 16px; }
