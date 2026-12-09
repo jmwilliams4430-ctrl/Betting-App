@@ -125,3 +125,12 @@ for (const key of keys) {
   }
 }
 if (failures === keys.length) process.exitCode = 1;
+
+// Temporary: sample Kalshi game-line markets (moneyline / spread / total) for the game-lines feature.
+console.log('::group::Kalshi game-line probe');
+try {
+  await import('./probe-kalshi-games.mjs');
+} catch (err) {
+  console.log(`probe failed: ${err.message}`);
+}
+console.log('::endgroup::');
