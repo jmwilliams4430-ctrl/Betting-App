@@ -260,3 +260,19 @@ test('ranges: games in the window and the price implied by the X+ ladder', async
   assert.equal(rangeFromLadder(rungs, 100, 200), null, 'below the lowest listed line');
   assert.equal(rangeFromLadder(rungs, 0, 199).low, 1);
 });
+
+test('scoreboard dates follow US Eastern time, so evening games stay on today', async () => {
+  const { yyyymmdd } = await import('../js/espn.js');
+  assert.equal(yyyymmdd(new Date('2026-12-05T00:30:00Z')), '20261204'); // Fri 7:30 PM ET
+  assert.equal(yyyymmdd(new Date('2026-12-05T17:00:00Z')), '20261205');
+  assert.equal(yyyymmdd(new Date('2026-07-05T03:30:00Z')), '20260704'); // daylight time: 11:30 PM ET
+  const urls = [];
+  const fetchJson = async (url) => {
+    urls.push(url);
+    if (url.includes('/scoreboard')) return { events: [] };
+    return { athletes: [] };
+  };
+  await buildLeagueData(LEAGUES.nba, { fetchJson, now: new Date('2026-12-05T00:30:00Z') });
+  const days = urls.filter((u) => u.includes('/scoreboard')).map((u) => /dates=(\d+)/.exec(u)[1]);
+  assert.deepEqual(days.slice(0, 2), ['20261204', '20261205']);
+});

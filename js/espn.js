@@ -251,8 +251,11 @@ async function discoverFromLeaderboards(cfg, fetchJson, now, log) {
   return found;
 }
 
-function yyyymmdd(date) {
-  return date.toISOString().slice(0, 10).replace(/-/g, '');
+// ESPN's scoreboard `dates` are US dates. From about 7-8 PM Eastern the UTC date is already
+// tomorrow, which used to drop that evening's games from the schedule.
+const US_DATE = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit' });
+export function yyyymmdd(date) {
+  return US_DATE.format(date).replace(/-/g, '');
 }
 
 // Upcoming games (team -> opponent) plus each team's listed stat leaders.
