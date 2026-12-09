@@ -175,6 +175,11 @@ export const LEAGUES = {
       KXNFLRSHYDS: 'rushYds', KXNFLRSHATT: 'rushAtt', KXNFLRECYDS: 'recYds', KXNFLREC: 'rec',
       KXNFLRRYDS: 'rushRecYds', KXNFLTD: 'anyTd',
     },
+    // Game lines (Best bets > Game lines): winner, "wins by over X", "over X points".
+    kalshiGames: { ml: 'KXNFLGAME', spread: 'KXNFLSPREAD', total: 'KXNFLTOTAL' },
+    // Home edge in points, spread of final margins / totals around the model's number, and how
+    // many games' worth of "average team" each rating is blended with (small samples shrink).
+    lineModel: { hfa: 1.5, marginSd: 13.5, totalSd: 13, shrink: 4 },
     // Ladders / escalators: pay a slice of $1 by the final stat (payout rules in ladders.js).
     kalshiScalar: {
       KXNFLLADDERRECYDS: { kind: 'ladder', stat: 'recYds' },
@@ -224,6 +229,9 @@ export const LEAGUES = {
     label: 'NBA',
     sport: 'basketball',
     league: 'nba',
+    kalshiGames: { ml: 'KXNBAGAME', spread: 'KXNBASPREAD', total: 'KXNBATOTAL' },
+    lineModel: { hfa: 2.2, marginSd: 12.5, totalSd: 18, shrink: 6 },
+    ratingGames: 20,
     kalshiSeries: {
       KXNBAPTS: 'pts', KXNBAREB: 'reb', KXNBAAST: 'ast', KXNBA3PT: 'tpm', KXNBASTL: 'stl',
       KXNBABLK: 'blk', KXNBAPRA: 'pra', KXNBAPR: 'pr', KXNBAPA: 'pa', KXNBARA: 'ra',

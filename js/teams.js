@@ -28,7 +28,9 @@ export function finishedOnScoreboard(json) {
     const teams = {};
     for (const c of comp.competitors || []) {
       const t = c.team || {};
-      if (t.abbreviation) teams[t.abbreviation] = { id: String(t.id || ''), name: t.displayName || t.name || t.abbreviation, score: scoreOf(c) };
+      if (t.abbreviation) {
+        teams[t.abbreviation] = { id: String(t.id || ''), name: t.displayName || t.name || t.abbreviation, score: scoreOf(c), home: c.homeAway === 'home' };
+      }
     }
     if (Object.keys(teams).length === 2) out.push({ id: String(ev.id), date: ev.date || comp.date || '', teams });
   }
@@ -215,6 +217,18 @@ export async function buildTeamData(cfg, { fetchJson = defaultFetchJson, now = n
     const t = teams[abbr];
     t.n = acc.n;
     for (const [k, v] of Object.entries(acc.totals)) t.stats[k] = v / acc.counts[k];
+  }
+  // Final scores of each team's recent games (newest first), for the game-lines model.
+  for (const g of games) {
+    const [a, b] = Object.keys(g.teams);
+    for (const [me, opp] of [[a, b], [b, a]]) {
+      const t = teams[me];
+      const pf = g.teams[me].score;
+      const pa = g.teams[opp].score;
+      if (!t || !Number.isFinite(pf) || !Number.isFinite(pa)) continue;
+      t.results = t.results || [];
+      if (t.results.length < (cfg.ratingGames || 20)) t.results.push({ d: String(g.date).slice(0, 10), opp, pf, pa, home: g.teams[me].home ? 1 : 0 });
+    }
   }
   rankTeams(teams, statDefs);
   if (games.length && !Object.keys(sums).length) log.push(`read ${needed.length} box scores but none had team stats`);

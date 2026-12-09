@@ -6,6 +6,7 @@ import { buildLeagueData } from '../js/espn.js';
 import { fetchMarketQuotes, nameKey } from '../js/odds.js';
 import { scalarRows } from '../js/ladders.js';
 import { bestBets } from '../js/props.js';
+import { fetchGameLines, gameLineRows } from '../js/gamelines.js';
 import { buildTeamData } from '../js/teams.js';
 import { fetchInjuries } from '../js/injuries.js';
 import { fetchRoster } from '../js/roster.js';
@@ -37,8 +38,15 @@ for (const key of keys) {
   await writeFile(new URL(`${key}.json`, outDir), JSON.stringify(data));
 
   // Kalshi prices for Best Bets (the browser tops these up live when it can).
+  let odds = null;
   if (cfg.kalshiSeries) {
-    const odds = await fetchMarketQuotes(cfg, { pace: 400 });
+    odds = await fetchMarketQuotes(cfg, { pace: 400 });
+    if (cfg.kalshiGames) {
+      const gl = await fetchGameLines(cfg, { pace: 400 });
+      odds.lines = gl.lines;
+      odds.log.push(...gl.log);
+      console.log(`  game lines: ${gl.ok ? `${gl.lines.length} markets` : 'unavailable'}`);
+    }
     const by = (v) => odds.quotes.filter((q) => q.v === v).length;
     console.log(`  markets: Kalshi ${odds.venues.K ? by('K') : 'unavailable'}${cfg.kalshiScalar ? `, ladders/escalators ${odds.scalars.length}` : ''}`);
     for (const line of odds.log.slice(0, 8)) console.log(`  ! ${line}`);
@@ -114,6 +122,17 @@ for (const key of keys) {
     } catch (err) {
       console.error(`  defense: failed (${err.message})`);
     }
+    // Game-line picks (needs team results + Kalshi lines).
+    if (teams && odds && (odds.lines || []).length && cfg.lineModel) {
+      console.log(`::group::Game lines ${cfg.label}`);
+      const pct = (x) => `${Math.round(x * 100)}%`;
+      for (const g of gameLineRows(odds.lines, teams, cfg)) {
+        const fav = g.pred.margin >= 0 ? `${g.home} by ${g.pred.margin.toFixed(1)}` : `${g.away} by ${(-g.pred.margin).toFixed(1)}`;
+        console.log(`${g.date} ${g.away} @ ${g.home}: model ${fav}, total ${g.pred.total.toFixed(1)}, ${g.home} win ${pct(g.pred.pHome)} (ratings ${g.ratings.away.rating.toFixed(1)} / ${g.ratings.home.rating.toFixed(1)}, n ${g.ratings.away.n}/${g.ratings.home.n})`);
+        for (const b of g.bets) console.log(`   ${b.kind} ${b.label}: price ${pct(b.price)}, model ${pct(b.model)}, edge ${(b.edge * 100).toFixed(1)}`);
+      }
+      console.log('::endgroup::');
+    }
     // Every game's matchup numbers in the log, so picks can be checked against the site's data.
     console.log(`::group::Matchups ${cfg.label}`);
     try {
@@ -126,11 +145,3 @@ for (const key of keys) {
 }
 if (failures === keys.length) process.exitCode = 1;
 
-// Temporary: sample Kalshi game-line markets (moneyline / spread / total) for the game-lines feature.
-console.log('::group::Kalshi game-line probe');
-try {
-  await import('./probe-kalshi-games.mjs');
-} catch (err) {
-  console.log(`probe failed: ${err.message}`);
-}
-console.log('::endgroup::');

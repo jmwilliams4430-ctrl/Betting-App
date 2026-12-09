@@ -193,6 +193,18 @@ button, select, input { font: inherit; color: inherit; }
 .rg-price { font-size: 13px; color: var(--muted); margin: 10px 0 0; }
 .rg-price b { color: var(--text); }
 
+/* Game lines */
+.gl-card { padding: 10px 12px; }
+.gl-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.gl-model { margin: 4px 0 8px; font-size: 13.5px; color: var(--muted); }
+.gl-model b { color: var(--text); }
+.gl-bets { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.gl-bets li { display: grid; grid-template-columns: 58px minmax(0, 1fr) auto; gap: 2px 8px; align-items: baseline; font-size: 13.5px; }
+.gl-kind { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .03em; }
+.gl-nums { grid-column: 2; color: var(--muted); font-size: 12.5px; }
+.gl-edge { grid-column: 3; grid-row: 1 / span 2; font-weight: 800; font-variant-numeric: tabular-nums; align-self: center; }
+.gl-edge.muted { color: var(--muted); }
+
 /* Ladders */
 .bets-kind { margin-top: 8px; }
 .score.neg .frac { color: var(--muted); font-size: 16px; }

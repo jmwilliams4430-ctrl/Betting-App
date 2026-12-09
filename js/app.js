@@ -5,6 +5,7 @@ import { buildTeamData } from './teams.js';
 import { fetchInjuries, injuriesByTeam, returningPlayers } from './injuries.js';
 import { fetchRoster, searchPlayers } from './roster.js';
 import { scalarRows } from './ladders.js';
+import { fetchGameLines, gameLineRows } from './gamelines.js';
 import { computeRows, onePerPlayer, lineStats, sampleGames, bestLine, bestUnderLine, formatNote, bestBets, americanOdds, defenseVsPosition, usualValue, activePlayers, median, upcomingGames, dvpGroupOf, rangeStats, rangeFromLadder, smoothedRate } from './props.js';
 
 const STATIC_MAX_AGE = 36 * 3600e3; // pre-built data/*.json older than this triggers a live pull
@@ -49,16 +50,16 @@ const state = {
   search: '',
   upcoming: true,
   onePer: true,
+  side: 'over', // Top hitters / Cheatsheet: 'over' (lines they clear) or 'under' (lines they stay below)
+  betsKind: 'props', // Best bets: 'props' (yes/no), 'ladders' (ladders + escalators) or 'lines' (game lines)
+  pick: null, // Players tab: { league, id, name, pos, team, teamId }
   ...store.get('prefs', {}),
   data: {}, // league -> dataset
-  odds: {}, // league -> { quotes, venues, generatedAt, log, fetchedAt }
+  odds: {}, // league -> { quotes, scalars, lines, venues, log, fetchedAt }
   teams: {}, // league -> { data, error, loading, progress }
   injuries: {}, // league -> { data, loading, fetchedAt }
   rosters: {}, // league -> { players, loading }
   lookups: {}, // "league:playerId" -> { games, error, loading, fetchedAt }
-  side: 'over', // Top hitters / Cheatsheet: 'over' (lines they clear) or 'under' (lines they stay below)
-  betsKind: 'props', // Best bets: 'props' (yes/no lines) or 'ladders' (ladders + escalators)
-  pick: null, // Players tab: { league, id, name, pos, team, teamId }
   pickMarket: null,
   ranges: {}, // Players tab range checker: "playerId:marketId" -> { lo, hi }
   expanded: null, // "playerId:marketId"
@@ -147,7 +148,12 @@ async function ensureOdds(force = false) {
   if (cur && (cur.loading || (!force && Date.now() - cur.fetchedAt < ODDS_REFRESH))) return;
   state.odds[key] = { ...(cur || { quotes: [], venues: {}, log: [] }), loading: true };
   if (state.view === 'bets') render();
-  const [live, stat] = await Promise.all([fetchMarketQuotes(LEAGUES[key]), fetchStatic(`${key}-odds`)]);
+  const cfg = LEAGUES[key];
+  const [live, stat, gl] = await Promise.all([
+    fetchMarketQuotes(cfg),
+    fetchStatic(`${key}-odds`),
+    cfg.kalshiGames ? fetchGameLines(cfg) : Promise.resolve({ ok: false, lines: [], log: [] }),
+  ]);
   const quotes = [];
   const scalars = [];
   const venues = {};
@@ -162,11 +168,16 @@ async function ensureOdds(force = false) {
       venues[v] = stat.generatedAt;
     }
   }
-  state.odds[key] = { quotes, scalars, venues, log: live.log, fetchedAt: Date.now(), loading: false };
+  // Game lines: live when Kalshi answered, else the pre-built file (same 12h limit).
+  const lines = gl.ok ? gl.lines : stat && age(stat) < ODDS_MAX_AGE ? stat.lines || [] : [];
+  state.odds[key] = { quotes, scalars, lines, venues, log: [...live.log, ...gl.log], fetchedAt: Date.now(), loading: false };
   if (key === state.league && (state.view === 'bets' || state.view === 'players')) render();
 }
 
 const hasMatchups = (key) => Boolean(LEAGUES[key].teamStats);
+// Team data built before the game-lines model has no final scores; rebuild it rather than use it.
+const hasResults = (d) => Object.values((d && d.teams) || {}).some((t) => (t.results || []).length);
+const showingLines = () => state.view === 'bets' && state.betsKind === 'lines' && Boolean(LEAGUES[state.league].kalshiGames);
 
 // Team defense: browser cache, then the pre-built file, then a live pull of box scores.
 async function ensureTeams(force = false) {
@@ -180,11 +191,11 @@ async function ensureTeams(force = false) {
   let error = null;
   if (!force) {
     const cached = store.get(`teams:${key}`, null);
-    if (cached && age(cached) < TEAMS_CACHE_AGE) data = cached;
+    if (cached && age(cached) < TEAMS_CACHE_AGE && hasResults(cached)) data = cached;
   }
   if (!data && !force) {
     const stat = await fetchStatic(`${key}-teams`);
-    if (stat && age(stat) < STATIC_MAX_AGE && Object.values(stat.teams || {}).some((t) => t.n)) data = stat;
+    if (stat && age(stat) < STATIC_MAX_AGE && Object.values(stat.teams || {}).some((t) => t.n) && hasResults(stat)) data = stat;
   }
   if (!data) {
     try {
@@ -198,7 +209,7 @@ async function ensureTeams(force = false) {
     }
   }
   state.teams[key] = { data: data || (cur && cur.data) || null, error, loading: false };
-  if (key === state.league && state.view === 'matchups') render();
+  if (key === state.league && (state.view === 'matchups' || showingLines())) render();
 }
 
 // Injury report: live from ESPN, else the pre-built file (12h max).
@@ -354,11 +365,13 @@ function renderChrome() {
   const mu = state.view === 'matchups';
   const pl = state.view === 'players';
   for (const id of ['minRate', 'floor']) $(id).closest('.field').hidden = state.view === 'bets' || mu || pl;
-  $('window').closest('.field').hidden = mu;
-  $('upcoming').closest('.chk').hidden = state.view === 'bets' || mu || pl;
+  // Game lines are team-level: no sample, prop chips or per-player toggle.
   const lad = state.view === 'bets' && state.betsKind === 'ladders' && hasLadders(state.league);
-  $('onePer').closest('.chk').hidden = mu || pl || lad;
-  $('markets').hidden = mu || pl;
+  const gl = showingLines();
+  $('window').closest('.field').hidden = mu || gl;
+  $('upcoming').closest('.chk').hidden = state.view === 'bets' || mu || pl;
+  $('onePer').closest('.chk').hidden = mu || pl || lad || gl;
+  $('markets').hidden = mu || pl || gl;
   $('search').placeholder = pl ? `Search any ${LEAGUES[state.league].label} player` : 'Player or team';
   $('window').value = state.window;
   $('minRate').value = state.minRate;
@@ -386,6 +399,7 @@ function render() {
   if (state.view === 'bets' && state.betsKind === 'ladders' && hasLadders(state.league) && !(d.error && !(d.players || []).length)) {
     return renderLadders(d);
   }
+  if (showingLines()) return renderGameLines(d);
   if (state.view === 'matchups' && !(d.error && !(d.players || []).length)) return renderMatchupsView(d);
   const { rows, hasSchedule } = filteredRows(d);
 
@@ -909,9 +923,10 @@ const STAT_LABEL = { recYds: 'Rec Yds', rushYds: 'Rush Yds', rec: 'Receptions' }
 const signedCents = (x) => `${x >= 0 ? '+' : '−'}${(Math.abs(x) * 100).toFixed(1)}¢`;
 
 function betsToggle() {
-  if (!hasLadders(state.league)) return '';
+  const cfg = LEAGUES[state.league];
+  if (!hasLadders(state.league) && !cfg.kalshiGames) return '';
   const b = (k, label) => `<button data-bets-kind="${k}" aria-pressed="${state.betsKind === k}">${label}</button>`;
-  return `<div class="chips bets-kind">${b('props', 'Yes/no props')}${b('ladders', 'Ladders &amp; escalators')}</div>`;
+  return `<div class="chips bets-kind">${b('props', 'Yes/no props')}${hasLadders(state.league) ? b('ladders', 'Ladders &amp; escalators') : ''}${cfg.kalshiGames ? b('lines', 'Game lines') : ''}</div>`;
 }
 
 function renderLadders(d) {
@@ -964,6 +979,49 @@ function renderLadders(d) {
   });
   $('results').innerHTML = `${betsToggle()}<p class="explain">Ladders pay a fixed slice of $1 per yard or catch (rec/rush yards 0.25¢ a yard up to 400, receptions 5¢ a catch up to 20). Escalators pay (yards ÷ 200)³ in 10-yard steps (catches: (n ÷ 14)³), so most of their value is in rare huge games. “Worth” is what the contract would have paid on average over the ${windowLabel()}; the edge compares that with buying YES at the ask, or NO at 1 − bid, after Kalshi's fee. Escalator numbers swing a lot on small samples — one 150-yard game moves them.</p>
     ${rows.length ? `<ul class="list">${items.join('')}</ul>` : ''}`;
+}
+
+// ---------- Best bets: game lines (winner, spread, total) ----------
+
+const KIND_LABEL = { ml: 'Winner', spread: 'Spread', total: 'Total' };
+
+function renderGameLines(d) {
+  const cfg = LEAGUES[state.league];
+  const status = $('status');
+  const odds = state.odds[state.league];
+  const t = state.teams[state.league];
+  const log = [...((odds && odds.log) || []), ...((t && t.data && t.data.log) || [])];
+  $('diag').hidden = !log.length;
+  $('diagText').textContent = log.join('\n');
+  if (!odds || odds.loading || !t || (t.loading && !t.data)) {
+    status.innerHTML = !t || !t.data ? 'Loading team results…' : 'Loading Kalshi prices…';
+    $('results').innerHTML = betsToggle();
+    return;
+  }
+  const q = state.search.trim().toLowerCase();
+  let games = gameLineRows(odds.lines || [], t.data, cfg);
+  if (q) games = games.filter((g) => `${g.away} ${g.home} ${g.ratings.away.name} ${g.ratings.home.name}`.toLowerCase().includes(q));
+  const good = games.filter((g) => g.best >= 0.04).length;
+  status.innerHTML = !(odds.lines || []).length
+    ? 'No game lines listed on Kalshi right now.'
+    : `<b>${good}</b> of ${games.length} games have a side the model likes by 4%+ · team ratings from each team's last ${cfg.ratingGames || 20} games`;
+  const cards = games.map((g) => {
+    const fav = g.pred.margin >= 0 ? `${esc(g.home)} by ${fmt(g.pred.margin)}` : `${esc(g.away)} by ${fmt(-g.pred.margin)}`;
+    const bets = g.bets
+      .map(
+        (b) => `<li><span class="gl-kind">${KIND_LABEL[b.kind]}</span><span class="gl-pick"><b>${esc(b.label)}</b></span>
+          <span class="gl-nums">Kalshi ${cents(b.price)} · model ${pct(b.model)}</span>
+          <span class="gl-edge ${b.edge >= 0.04 ? 'up' : b.edge < 0 ? 'down' : 'muted'}">${b.edge >= 0 ? '+' : '−'}${Math.abs(Math.round(b.edge * 100))}%</span></li>`,
+      )
+      .join('');
+    return `<li class="row gl-card">
+      <div class="gl-head"><span class="mu-teams">${esc(g.away)} <span class="at">@</span> ${esc(g.home)}</span><span class="mu-when">${esc(new Date(`${g.date}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'numeric', day: 'numeric' }))}</span></div>
+      <p class="gl-model">Model: <b>${fav}</b> · total <b>${fmt(g.pred.total)}</b> · ${esc(g.home)} wins ${pct(g.pred.pHome)} <span class="muted">(${g.ratings.away.n} / ${g.ratings.home.n} games)</span></p>
+      <ul class="gl-bets">${bets}</ul>
+    </li>`;
+  });
+  $('results').innerHTML = `${betsToggle()}<p class="explain">For each game, the model rates both teams from their recent final scores (average margin adjusted for who they played, with home edge removed, blended toward an average team when the sample is small). It turns that into an expected margin and total, then a chance for each Kalshi winner, spread ("wins by over X") and total line. It shows the best side of each, after fees: YES at the ask, NO at 1 − bid. <b>Game lines are the sharpest markets there are.</b> This model knows nothing about injuries, rest or travel, so treat small edges as noise. Only edges of about 4%+ are worth a look, and check the injury report first.</p>
+    ${cards.length ? `<ul class="list">${cards.join('')}</ul>` : '<div class="empty">No games with both teams rated and Kalshi lines listed.</div>'}`;
 }
 
 // ---------- Players: any player's game log ----------
@@ -1211,6 +1269,7 @@ $('leagues').addEventListener('click', (e) => {
   ensureData();
   ensureOdds();
   if (state.view === 'players') ensureRoster();
+  if (showingLines()) ensureTeams();
   if (state.view === 'matchups') {
     ensureTeams();
     ensureInjuries();
@@ -1225,6 +1284,7 @@ $('view').addEventListener('click', (e) => {
   savePrefs();
   render();
   if (state.view === 'bets') ensureOdds();
+  if (showingLines()) ensureTeams();
   if (state.view === 'matchups') {
     ensureTeams();
     ensureInjuries();
@@ -1290,6 +1350,7 @@ $('results').addEventListener('click', async (e) => {
     state.betsKind = kindBtn.dataset.betsKind;
     state.expanded = null;
     savePrefs();
+    if (showingLines()) ensureTeams();
     return render();
   }
   const pickBtn = e.target.closest('[data-pick]');
@@ -1385,3 +1446,4 @@ if (state.view === 'players') {
   ensurePlayerGames();
   ensureOdds();
 }
+if (showingLines()) ensureTeams();
