@@ -1020,7 +1020,7 @@ function renderGameLines(d) {
       <ul class="gl-bets">${bets}</ul>
     </li>`;
   });
-  $('results').innerHTML = `${betsToggle()}<p class="explain">For each game, the model rates both teams from their recent final scores (average margin adjusted for who they played, with home edge removed, blended toward an average team when the sample is small). It turns that into an expected margin and total, then a chance for each Kalshi winner, spread ("wins by over X") and total line. It shows the best side of each, after fees: YES at the ask, NO at 1 − bid. <b>Game lines are the sharpest markets there are.</b> This model knows nothing about injuries, rest or travel, so treat small edges as noise. Only edges of about 4%+ are worth a look, and check the injury report first.</p>
+  $('results').innerHTML = `${betsToggle()}<p class="explain">For each game, the model rates both teams from their recent final scores (average margin adjusted for who they played, with home edge removed, blended toward an average team when the sample is small). It turns that into an expected margin and total. <b>Game lines are the sharpest markets there are</b>, and a dozen scores know far less than the market (injuries, rest, lineups), so the "model" chance is Kalshi's mid price moved only 30% of the way toward the raw model. For spreads and totals it uses only the main line (the one priced nearest 50/50). Each row is the better side after fees: YES at the ask, NO at 1 − bid. Treat this as a flag, not a pick: an edge of 4%+ means the model disagrees with the market, so check the injury report for why before betting.</p>
     ${cards.length ? `<ul class="list">${cards.join('')}</ul>` : '<div class="empty">No games with both teams rated and Kalshi lines listed.</div>'}`;
 }
 

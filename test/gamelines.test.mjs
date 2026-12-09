@@ -50,6 +50,7 @@ test('gameLineRows maps away/home from the event code and picks the better side'
     parseGameLine(ml('TOR', 'Toronto', 0.5, 0.48), 'ml'),
     parseGameLine(ml('MIL', 'Milwaukee', 0.52, 0.5), 'ml'),
     parseGameLine(spread('TOR', 'Toronto', 5.5, 0.3, 0.27), 'spread'),
+    parseGameLine(spread('TOR', 'Toronto', 12.5, 0.1, 0.07), 'spread'), // far rung: ignored, the 5.5 is nearer 50/50
     parseGameLine(total(300.5, 0.5, 0.45), 'total'),
     parseGameLine(total(250.5, 0.42, 0.02), 'total'), // 40c-wide book: skipped
   ];
@@ -57,7 +58,12 @@ test('gameLineRows maps away/home from the event code and picks the better side'
   assert.deepEqual([g.away, g.home], ['TOR', 'MIL']);
   const byKind = Object.fromEntries(g.bets.map((b) => [b.kind, b]));
   assert.match(byKind.ml.label, /^MIL to win/); // YES on MIL or NO on TOR: same bet
-  assert.ok(byKind.ml.edge > 0.04, 'model likes the better team at a coin-flip price');
+  assert.ok(byKind.ml.edge > 0.02, 'model likes the better team at a coin-flip price');
+  // Only pulled 30% of the way from the market mid toward the raw model.
+  const raw = teamRatings(teamsData, LEAGUES.nba.lineModel);
+  const pHome = predictGame(raw, 'TOR', 'MIL', LEAGUES.nba.lineModel).pHome;
+  const mid = (0.52 + 0.5) / 2;
+  assert.ok(Math.abs(byKind.ml.model - (mid + 0.3 * (pHome - mid))) < 1e-9 || Math.abs(byKind.ml.model - (1 - ((0.5 + 0.48) / 2 + 0.3 * (1 - pHome - 0.49)))) < 1e-9);
   assert.equal(byKind.spread.side, 'NO');
   assert.match(byKind.spread.label, /^MIL \+5\.5/);
   assert.equal(byKind.total.label, 'Under 300.5');

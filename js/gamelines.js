@@ -147,6 +147,11 @@ export function teamByName(name, teams) {
  * Join Kalshi lines to games and score every side. -> games sorted by their best edge:
  * [{ event, date, away, home, pred, bets: [{ kind, label, side, price, model, edge }], best }]
  * YES costs the ask; NO costs 1 - bid; both plus Kalshi's fee. Books wider than 12c are skipped.
+ *
+ * A dozen or so final scores know far less than the market does (injuries, rest, lineups), so
+ * the model only pulls the market's mid price `model.weight` of the way toward its own number,
+ * and spreads / totals use just the main line (mid nearest 50%), not the far rungs where a
+ * normal curve is least trustworthy.
  */
 export function gameLineRows(lines, teamsData, cfg) {
   const model = cfg.lineModel;
@@ -172,8 +177,15 @@ export function gameLineRows(lines, teamsData, cfg) {
     const pred = away && home ? predictGame(ratings, away, home, model) : null;
     if (!pred) continue;
     const bets = [];
-    for (const l of e.lines) {
-      if (l.bid !== null && l.ask - l.bid > 0.12) continue;
+    const usable = e.lines.filter((l) => l.bid !== null && l.bid > 0 && l.ask - l.bid <= 0.12);
+    const main = {};
+    for (const l of usable) {
+      if (l.kind === 'ml') continue;
+      const off = Math.abs((l.ask + l.bid) / 2 - 0.5);
+      if (!main[l.kind] || off < main[l.kind].off) main[l.kind] = { l, off };
+    }
+    for (const l of usable) {
+      if (l.kind !== 'ml' && main[l.kind].l !== l) continue;
       let p;
       let yes;
       let no;
@@ -194,12 +206,12 @@ export function gameLineRows(lines, teamsData, cfg) {
         yes = `Over ${l.line}`;
         no = `Under ${l.line}`;
       }
+      const mid = (l.ask + l.bid) / 2;
+      p = mid + (model.weight ?? 1) * (p - mid);
       const yesCost = l.ask + kalshiFee(l.ask);
       bets.push({ kind: l.kind, label: yes, side: 'YES', price: l.ask, model: p, edge: p - yesCost });
-      if (l.bid !== null && l.bid > 0) {
-        const noPrice = 1 - l.bid;
-        bets.push({ kind: l.kind, label: no, side: 'NO', price: noPrice, model: 1 - p, edge: 1 - p - (noPrice + kalshiFee(noPrice)) });
-      }
+      const noPrice = 1 - l.bid;
+      bets.push({ kind: l.kind, label: no, side: 'NO', price: noPrice, model: 1 - p, edge: 1 - p - (noPrice + kalshiFee(noPrice)) });
     }
     if (!bets.length) continue;
     // Best side per bet type, so the list shows one winner / spread / total pick per game.
