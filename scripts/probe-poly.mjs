@@ -24,7 +24,11 @@ for (const tag of ['nba', 'nfl']) {
       const ms = ev.markets || [];
       console.log(`   detail ${full.status} markets ${ms.length} types ${[...new Set(ms.map((m) => m.sportsMarketType))].slice(0, 15).join(' ')}`);
       const pm = ms.find((m) => String(m.sportsMarketType || '').includes('player'));
-      console.log('   detail sample ' + JSON.stringify(pm || ms[0] || full.text || {}).slice(0, 900));
+      if (pm) {
+        const { description, ...rest } = pm;
+        console.log('   detail keys of player market: ' + Object.keys(pm).join(','));
+        console.log('   detail sample (no description) ' + JSON.stringify(rest).slice(0, 1800));
+      }
       console.log('   detail keys ' + Object.keys(full.json || {}).join(',') + ' | event keys ' + Object.keys(ev).join(','));
       for (const extra of [`${PMUS}/markets?eventSlug=${encodeURIComponent(list[0].slug)}&limit=200`, `${PMUS}/events/slug/${encodeURIComponent(list[0].slug)}/markets`]) {
         const x = await get(extra);
