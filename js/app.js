@@ -16,7 +16,7 @@ const TEAMS_CACHE_AGE = 6 * 3600e3;
 const INJURY_REFRESH = 15 * 60e3; // re-pull the injury report after this long
 const ROSTER_MAX_AGE = 7 * 24 * 3600e3;
 const LOOKUP_REFRESH = 15 * 60e3; // re-pull a looked-up player's game log after this long
-const VENUES = { K: 'Kalshi' };
+const VENUES = { K: 'Kalshi', P: 'Polymarket US' };
 const HEADSHOT_PATH = { nfl: 'nfl', cfb: 'college-football', nba: 'nba', wnba: 'wnba' };
 
 const $ = (id) => document.getElementById(id);
@@ -137,7 +137,7 @@ async function ensureData(force = false) {
   if (key === state.league) render();
 }
 
-const hasMarkets = (key) => Boolean(LEAGUES[key].kalshiSeries);
+const hasMarkets = (key) => Boolean(LEAGUES[key].kalshiSeries || LEAGUES[key].polyTag);
 
 // Live Kalshi prices, falling back to the pre-built file
 // (Kalshi in particular may refuse requests straight from a browser).
@@ -547,9 +547,9 @@ function chart(games, values, line, under = false) {
 
 function betsStatus(rows) {
   const odds = state.odds[state.league];
-  if (!odds || odds.loading) return ['Loading Kalshi prices…'];
+  if (!odds || odds.loading) return ['Loading Kalshi and Polymarket US prices…'];
   const venues = Object.entries(odds.venues || {});
-  if (!venues.length) return ['Couldn\'t reach Kalshi right now. Try “Refresh” in a minute.'];
+  if (!venues.length) return ['Couldn\'t reach Kalshi or Polymarket US right now. Try “Refresh” in a minute.'];
   if (!odds.quotes.length) return [`No ${esc(LEAGUES[state.league].label)} player props are listed on ${venues.map(([v]) => VENUES[v]).join(' or ')} right now.`];
   const bits = [`<b>${rows.length}</b> of ${rows.priced || 0} priced props beat the market over the ${windowLabel()}`];
   const missing = Object.keys(VENUES).filter((v) => !odds.venues[v]);
@@ -589,7 +589,7 @@ function renderBets(rows, d) {
       ${open ? renderDetail(r) : ''}
     </li>`;
   });
-  return `<p class="explain">Edge = how often the player has cleared the market's line (adjusted for small samples) minus what it costs to buy on Kalshi, with Kalshi's trading fee added. Prices and odds shown are exactly what the Kalshi app shows, before the fee. Past hit rates don't account for injuries, matchups or role changes — use it as a starting point.</p>
+  return `<p class="explain">Edge = how often the player has cleared the market's line (adjusted for small samples) minus what it costs to buy it on whichever of Kalshi or Polymarket US is cheaper, with that venue's trading fee added. Both prices are shown, the cheaper one outlined, exactly as each app shows them, before fees. Past hit rates don't account for injuries, matchups or role changes — use it as a starting point.</p>
     <ul class="list">${items.join('')}</ul>`;
 }
 

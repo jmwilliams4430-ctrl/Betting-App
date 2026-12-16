@@ -175,6 +175,7 @@ export const LEAGUES = {
       KXNFLRSHYDS: 'rushYds', KXNFLRSHATT: 'rushAtt', KXNFLRECYDS: 'recYds', KXNFLREC: 'rec',
       KXNFLRRYDS: 'rushRecYds', KXNFLTD: 'anyTd',
     },
+    polyTag: 'nfl', // Polymarket US events tag (Best bets shows both venues, cheaper wins)
     // Game lines (Best bets > Game lines): winner, "wins by over X", "over X points".
     kalshiGames: { ml: 'KXNFLGAME', spread: 'KXNFLSPREAD', total: 'KXNFLTOTAL' },
     // Home edge in points, spread of final margins / totals around the model's number, how many
@@ -237,6 +238,7 @@ export const LEAGUES = {
       KXNBAPTS: 'pts', KXNBAREB: 'reb', KXNBAAST: 'ast', KXNBA3PT: 'tpm', KXNBASTL: 'stl',
       KXNBABLK: 'blk', KXNBAPRA: 'pra', KXNBAPR: 'pr', KXNBAPA: 'pa', KXNBARA: 'ra',
     },
+    polyTag: 'nba',
     teamStats: BASKETBALL_TEAM_STATS,
     teamGames: 10,
     dvp: BASKETBALL_DVP,
@@ -269,6 +271,7 @@ export const LEAGUES = {
     league: 'wnba',
     // WNBA series names follow Kalshi's NBA pattern; unlisted ones are skipped quietly.
     kalshiSeries: { KXWNBAPTS: 'pts', KXWNBAREB: 'reb', KXWNBAAST: 'ast', KXWNBA3PT: 'tpm' },
+    polyTag: 'wnba',
     teamStats: BASKETBALL_TEAM_STATS,
     teamGames: 10,
     dvp: BASKETBALL_DVP,

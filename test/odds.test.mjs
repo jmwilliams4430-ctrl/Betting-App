@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { LEAGUES } from '../js/config.js';
-import { parseKalshiMarket, fetchMarketQuotes, nameKey, kalshiFee } from '../js/odds.js';
+import { parseKalshiMarket, parsePolyUsMarket, fetchMarketQuotes, nameKey, kalshiFee, polyFee } from '../js/odds.js';
 import { bestBets } from '../js/props.js';
 
 test('Kalshi rung "Player: 250+" parses to a 250+ quote with fee in the cost', () => {
@@ -71,4 +71,64 @@ test('bestBets ranks by hit rate minus the cheapest price', () => {
   assert.equal(top.quotes.length, 2);
   assert.ok(Math.abs(top.edge - (10 / 12 - 0.62)) < 1e-9);
   assert.ok(rows[1].edge < 0); // 275+: 2/10 -> 3/12 = .25 vs .52
+});
+
+test('Polymarket US "250+" market uses the app price, with the fee only in the cost', () => {
+  const q = parsePolyUsMarket(
+    {
+      sportsMarketType: 'football_player_passing_yards',
+      line: 250,
+      title: 'C.J. Stroud 250+ Passing Yards',
+      subject: { name: 'C.J. Stroud' },
+      bestAskQuote: { value: '0.64', currency: 'USD' },
+      bestBidQuote: { value: '0.62', currency: 'USD' },
+      status: 'MARKET_STATUS_OPEN',
+    },
+    'football',
+    'nfl-hou-buf-2026-10-12',
+    '2026-10-12',
+  );
+  assert.deepEqual([q.v, q.name, q.m, q.line, q.price], ['P', 'C.J. Stroud', 'passYds', 250, 0.64]);
+  assert.ok(Math.abs(q.cost - (0.64 + polyFee(0.64))) < 1e-12);
+  assert.equal(q.url, 'https://polymarket.us/event/nfl-hou-buf-2026-10-12');
+});
+
+test('Polymarket US: closed, one-sided and non-player markets dropped; combos map first', () => {
+  const base = { sportsMarketType: 'football_player_rushing_yards', line: 60, title: 'Josh Allen 60+ Rushing Yards', bestAskQuote: { value: '0.30' } };
+  assert.equal(parsePolyUsMarket(base, 'football', 's', 'd').name, 'Josh Allen');
+  assert.equal(parsePolyUsMarket({ ...base, status: 'MARKET_STATUS_CLOSED' }, 'football', 's', 'd'), null);
+  assert.equal(parsePolyUsMarket({ ...base, bestBidQuote: { value: '0.05' } }, 'football', 's', 'd'), null);
+  assert.equal(parsePolyUsMarket({ ...base, sportsMarketType: 'football_game_moneyline' }, 'football', 's', 'd'), null);
+  const mk = (type) => parsePolyUsMarket({ sportsMarketType: `basketball_player_${type}`, line: 30, subject: { name: 'Nikola Jokic' }, bestAskQuote: { value: '0.5' } }, 'basketball', 's', 'd')?.m;
+  assert.equal(mk('points_rebounds_assists'), 'pra');
+  assert.equal(mk('points'), 'pts');
+  assert.equal(mk('three_pointers_made'), 'tpm');
+});
+
+test('both venues are quoted, and Best Bets prices each prop at the cheaper one', async () => {
+  const fetchJson = async (url) => {
+    if (url.includes('gateway.polymarket.us')) {
+      return { events: [{ slug: 'nfl-hou-buf-2026-10-12', markets: [{ sportsMarketType: 'football_player_passing_yards', line: 250, subject: { name: 'C.J. Stroud' }, bestAskQuote: { value: '0.55' }, bestBidQuote: { value: '0.53' } }] }] };
+    }
+    const ticker = /series_ticker=(\w+)/.exec(url)[1];
+    if (ticker !== 'KXNFLPASSYDS') return { markets: [] };
+    return { markets: [{ event_ticker: 'KXNFLPASSYDS-26OCT12HOUBUF', yes_sub_title: 'C.J. Stroud: 250+', strike_type: 'greater', yes_ask_dollars: '0.6000', yes_bid_dollars: '0.5800' }] };
+  };
+  const r = await fetchMarketQuotes(LEAGUES.nfl, { fetchJson, now: new Date('2026-10-11T12:00:00Z') });
+  assert.deepEqual(r.venues, { K: true, P: true });
+  assert.deepEqual(r.quotes.map((q) => q.v).sort(), ['K', 'P']);
+  const games = Array.from({ length: 10 }, () => ({ att: 33, passYds: 270, s: 2026 }));
+  const [row] = bestBets([{ id: '1', name: 'C.J. Stroud', games }], LEAGUES.nfl.markets, r.quotes, nameKey, { window: 10, minGames: 5 });
+  assert.equal(row.best.v, 'P');
+  assert.equal(row.quotes.length, 2);
+});
+
+test('a Polymarket outage leaves Kalshi working', async () => {
+  const fetchJson = async (url) => {
+    if (url.includes('polymarket')) throw new Error('HTTP 403');
+    return { markets: [] };
+  };
+  const r = await fetchMarketQuotes(LEAGUES.nba, { fetchJson });
+  assert.deepEqual(r.venues, { K: true, P: false });
+  assert.ok(r.log.some((l) => l.includes('polymarket')));
 });

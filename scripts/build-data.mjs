@@ -39,7 +39,7 @@ for (const key of keys) {
 
   // Kalshi prices for Best Bets (the browser tops these up live when it can).
   let odds = null;
-  if (cfg.kalshiSeries) {
+  if (cfg.kalshiSeries || cfg.polyTag) {
     odds = await fetchMarketQuotes(cfg, { pace: 400 });
     if (cfg.kalshiGames) {
       const gl = await fetchGameLines(cfg, { pace: 400 });
@@ -48,7 +48,7 @@ for (const key of keys) {
       console.log(`  game lines: ${gl.ok ? `${gl.lines.length} markets` : 'unavailable'}`);
     }
     const by = (v) => odds.quotes.filter((q) => q.v === v).length;
-    console.log(`  markets: Kalshi ${odds.venues.K ? by('K') : 'unavailable'}${cfg.kalshiScalar ? `, ladders/escalators ${odds.scalars.length}` : ''}`);
+    console.log(`  markets: Kalshi ${odds.venues.K ? by('K') : 'unavailable'}, Polymarket US ${odds.venues.P ? by('P') : 'unavailable'}${cfg.kalshiScalar ? `, ladders/escalators ${odds.scalars.length}` : ''}`);
     for (const line of odds.log.slice(0, 8)) console.log(`  ! ${line}`);
     await writeFile(new URL(`${key}-odds.json`, outDir), JSON.stringify(odds));
     // Every listed yes/no prop with the player's last-10 record at that line (what Best Bets ranks).
@@ -58,7 +58,8 @@ for (const key of keys) {
       const rows = bestBets(data.players, cfg.markets, odds.quotes, nameKey, { window: 10, minGames: 5, minRate: 0 })
         .filter((r) => r.hits >= 7 && r.best.price >= 0.4 && r.best.price <= 0.92);
       for (const r of rows) {
-        console.log(`${r.best.date} ${r.player.name} (${r.player.team}) ${r.line}+ ${r.market.label}: Kalshi ${Math.round(r.best.price * 100)}% | L10 ${r.hits}/${r.n} [${r.values.join(' ')}] | edge ${Math.round(r.edge * 100)}`);
+        const venues = r.quotes.map((q) => `${q.v === 'K' ? 'Kalshi' : 'Poly'} ${Math.round(q.price * 100)}%`).join(', ');
+        console.log(`${r.best.date} ${r.player.name} (${r.player.team}) ${r.line}+ ${r.market.label}: price ${Math.round(r.best.price * 100)}% (${venues}) | L10 ${r.hits}/${r.n} [${r.values.join(' ')}] | edge ${Math.round(r.edge * 100)}`);
       }
       console.log('::endgroup::');
     }
