@@ -132,3 +132,29 @@ test('a Polymarket outage leaves Kalshi working', async () => {
   assert.deepEqual(r.venues, { K: true, P: false });
   assert.ok(r.log.some((l) => l.includes('polymarket')));
 });
+
+test('Polymarket US props come from each game page; far-off games and the browser skip it', async () => {
+  const urls = [];
+  const fetchJson = async (url) => {
+    urls.push(url);
+    if (url.includes('/events/slug/nba-was-bos-2026-12-16')) {
+      return { event: { markets: [{ sportsMarketType: 'basketball_player_assists', line: 2, question: 'Will Jayson Tatum record at least 2 assists in WAS Wizards vs. BOS Celtics?', bestAskQuote: { value: '0.9' }, bestBidQuote: { value: '0.88' } }] } };
+    }
+    if (url.includes('gateway.polymarket.us')) {
+      const winner = { sportsMarketType: 'basketball_team_full_game_winner', bestAskQuote: { value: '0.6' } };
+      return { events: [{ slug: 'nba-was-bos-2026-12-16', markets: [winner] }, { slug: 'nba-lal-gsw-2026-12-25', markets: [winner] }] };
+    }
+    return { markets: [] };
+  };
+  const now = new Date('2026-12-16T15:00:00Z');
+  const r = await fetchMarketQuotes(LEAGUES.nba, { fetchJson, now });
+  const poly = r.quotes.filter((q) => q.v === 'P');
+  assert.equal(poly.length, 1);
+  assert.equal(poly[0].name, 'Jayson Tatum');
+  assert.equal(poly[0].line, 2);
+  assert.ok(!urls.some((u) => u.includes('lal-gsw')));
+  urls.length = 0;
+  const b = await fetchMarketQuotes(LEAGUES.nba, { fetchJson, now, polymarket: false });
+  assert.equal(b.venues.P, false);
+  assert.ok(!urls.some((u) => u.includes('polymarket')));
+});

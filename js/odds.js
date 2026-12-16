@@ -224,7 +224,9 @@ export function parsePolyUsMarket(m, kind, eventSlug, date) {
   const hit = (PMUS_STATS[kind] || []).find(([rx]) => rx.test(statText));
   if (!hit) return null;
   const titled = PMUS_TITLE.exec(m.title || '');
-  const name = (m.subject && m.subject.name) || (m.metadata && m.metadata.playerName) || (titled && titled[1]);
+  // "Will Jayson Tatum record at least 2 assists in WAS Wizards vs. BOS Celtics?"
+  const asked = /^Will (.+?) (?:record|have|score|throw|make|gain|catch|rush|pass)\b/i.exec(m.question || '');
+  const name = (m.subject && m.subject.name) || (m.metadata && m.metadata.playerName) || (titled && titled[1]) || (asked && asked[1]);
   const n = num(m.line) ?? (titled ? Number(titled[2]) : null);
   if (!name || n === null) return null;
   const quote = (q) => (q && typeof q === 'object' ? num(q.value) : num(q));
@@ -244,21 +246,25 @@ export function parsePolyUsMarket(m, kind, eventSlug, date) {
   };
 }
 
-async function fetchPolymarket(cfg, { fetchJson, log, now }) {
+// The events list only carries each game's winner market; player props are on the event's own
+// page (700+ markets, ~1 MB each), so only games in the next `cfg.polyDays` days are opened.
+async function fetchPolymarket(cfg, { fetchJson, log, now, pace }) {
   if (!cfg.polyTag) return { quotes: [], ok: false };
   const out = [];
   const day = (offset) => new Date(now.getTime() + offset * 86400000).toISOString().slice(0, 10);
   const slugRx = new RegExp(`^${cfg.polyTag}-([a-z]+)-([a-z]+)-(\\d{4}-\\d{2}-\\d{2})$`);
+  const lastDay = day(cfg.polyDays || 2);
   try {
     const list = await fetchJson(
       `${PMUS}/events?tagSlug=${cfg.polyTag}&active=true&closed=false&startDateMin=${day(-1)}T00:00:00Z&startDateMax=${day(9)}T00:00:00Z&limit=100`,
     );
-    const events = ((list && list.events) || (Array.isArray(list) ? list : [])).filter((e) => slugRx.test(e.slug || ''));
+    const events = ((list && list.events) || (Array.isArray(list) ? list : [])).filter((e) => slugRx.test(e.slug || '') && slugRx.exec(e.slug)[3] <= lastDay);
     for (const ev of events) {
       const date = slugRx.exec(ev.slug)[3];
-      let markets = ev.markets;
-      if (!Array.isArray(markets) || !markets.length) {
+      let markets = ev.markets || [];
+      if (!markets.some((m) => String(m.sportsMarketType || '').includes('_player_'))) {
         try {
+          if (pace) await new Promise((r) => setTimeout(r, pace));
           const full = await fetchJson(`${PMUS}/events/slug/${encodeURIComponent(ev.slug)}`);
           markets = ((full && full.event) || full || {}).markets || [];
         } catch (err) {
@@ -279,13 +285,15 @@ async function fetchPolymarket(cfg, { fetchJson, log, now }) {
 }
 
 /** Kalshi + Polymarket US player-prop quotes (Kalshi ladders too). Never throws; check `venues`. */
-export async function fetchMarketQuotes(cfg, { fetchJson: baseFetch = defaultFetchJson, now = new Date(), pace = 0 } = {}) {
+// polymarket: false skips Polymarket US (the browser does: its event pages are too heavy for a
+// phone, so the site uses the copy the data build fetches every few hours).
+export async function fetchMarketQuotes(cfg, { fetchJson: baseFetch = defaultFetchJson, now = new Date(), pace = 0, polymarket = true } = {}) {
   const log = [];
   // Prices go stale fast; fail quickly rather than retrying.
   const fetchJson = (url) => baseFetch(url, { timeoutMs: 10000, retries: 0 });
   const [k, p] = await Promise.all([
     fetchKalshi(cfg, { fetchJson, log, pace }),
-    fetchPolymarket(cfg, { fetchJson, log, now }),
+    polymarket ? fetchPolymarket(cfg, { fetchJson, log, now, pace }) : Promise.resolve({ quotes: [], ok: false }),
   ]);
   return {
     league: cfg.key,

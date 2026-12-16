@@ -176,6 +176,7 @@ export const LEAGUES = {
       KXNFLRRYDS: 'rushRecYds', KXNFLTD: 'anyTd',
     },
     polyTag: 'nfl', // Polymarket US events tag (Best bets shows both venues, cheaper wins)
+    polyDays: 8, // open games this many days ahead (a full week of football)
     // Game lines (Best bets > Game lines): winner, "wins by over X", "over X points".
     kalshiGames: { ml: 'KXNFLGAME', spread: 'KXNFLSPREAD', total: 'KXNFLTOTAL' },
     // Home edge in points, spread of final margins / totals around the model's number, how many

@@ -150,7 +150,7 @@ async function ensureOdds(force = false) {
   if (state.view === 'bets') render();
   const cfg = LEAGUES[key];
   const [live, stat, gl] = await Promise.all([
-    fetchMarketQuotes(cfg),
+    fetchMarketQuotes(cfg, { polymarket: false }),
     fetchStatic(`${key}-odds`),
     cfg.kalshiGames ? fetchGameLines(cfg) : Promise.resolve({ ok: false, lines: [], log: [] }),
   ]);

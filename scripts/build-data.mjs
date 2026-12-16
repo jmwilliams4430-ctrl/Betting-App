@@ -147,11 +147,3 @@ for (const key of keys) {
 if (failures === keys.length) process.exitCode = 1;
 
 
-// Temporary: Polymarket US response shape check.
-console.log('::group::Polymarket probe');
-try {
-  await import('./probe-poly.mjs');
-} catch (err) {
-  console.log(`probe failed: ${err.message}`);
-}
-console.log('::endgroup::');
