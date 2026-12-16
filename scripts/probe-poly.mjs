@@ -18,13 +18,19 @@ for (const tag of ['nba', 'nfl']) {
       const pm = ms.find((m) => String(m.sportsMarketType || '').includes('player'));
       if (pm) console.log('   sample ' + JSON.stringify(pm).slice(0, 700));
     }
-    if (list[0] && !(list[0].markets || []).length) {
+    if (list[0] && /\d{4}-\d{2}-\d{2}$/.test(list[0].slug)) {
       const full = await get(`${PMUS}/events/slug/${encodeURIComponent(list[0].slug)}`);
       const ev = full.json ? (full.json.event || full.json) : {};
       const ms = ev.markets || [];
       console.log(`   detail ${full.status} markets ${ms.length} types ${[...new Set(ms.map((m) => m.sportsMarketType))].slice(0, 15).join(' ')}`);
       const pm = ms.find((m) => String(m.sportsMarketType || '').includes('player'));
-      console.log('   detail sample ' + JSON.stringify(pm || ms[0] || full.text || {}).slice(0, 700));
+      console.log('   detail sample ' + JSON.stringify(pm || ms[0] || full.text || {}).slice(0, 900));
+      console.log('   detail keys ' + Object.keys(full.json || {}).join(',') + ' | event keys ' + Object.keys(ev).join(','));
+      for (const extra of [`${PMUS}/markets?eventSlug=${encodeURIComponent(list[0].slug)}&limit=200`, `${PMUS}/events/slug/${encodeURIComponent(list[0].slug)}/markets`]) {
+        const x = await get(extra);
+        const arr = x.json ? (x.json.markets || (Array.isArray(x.json) ? x.json : [])) : [];
+        console.log(`   try ${extra.slice(PMUS.length)} -> ${x.status} ${arr.length} markets ${[...new Set(arr.map((m) => m.sportsMarketType))].slice(0, 12).join(' ')} ${x.text || ''}`);
+      }
     }
   }
 }
