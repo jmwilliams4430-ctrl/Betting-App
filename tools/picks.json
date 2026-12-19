@@ -144,7 +144,8 @@
    "stake": 15,
    "actual": 11,
    "result": "miss",
-   "net": -15
+   "net": -15,
+   "why_missed": "foul trouble (per user), 16 min"
   },
   {
    "league": "nba",

@@ -18,6 +18,7 @@ book = json.load(open(path))
 cache = {}
 
 def actual(league, player, m, slate):
+    # Returns (value, game) or 'dnp' or None.
     if league not in cache:
         cache[league] = {name_key(p['name']): p for p in load(league, a.local)['players']}
     p = cache[league].get(name_key(player))
@@ -26,16 +27,21 @@ def actual(league, player, m, slate):
     for g in p['games']:
         if et_date(g['t']) == slate:
             if league in ('nba', 'wnba') and not g.get('min'):
-                return 'dnp'
-            return STATS[m](g)
+                return 'dnp', g
+            return STATS[m](g), g
     return None
 
 def grade_leg(leg, slate):
     if leg.get('result') in ('hit', 'miss', 'void'):
         return leg['result']
-    v = actual(leg['league'], leg['player'], leg['m'], slate)
-    if v is None:
+    got = actual(leg['league'], leg['player'], leg['m'], slate)
+    if got is None:
         return None
+    v, g = got
+    if g.get('min') is not None:
+        leg['min'] = g['min']
+    if g.get('pf') is not None:
+        leg['pf'] = g['pf']
     if v == 'dnp':
         leg['actual'], leg['result'] = None, 'void'
     else:
@@ -90,6 +96,10 @@ if legs:
     close = [l for l in legs if l['result'] == 'miss' and isinstance(l.get('actual'), (int, float)) and l['line'] - l['actual'] <= max(1, l['line'] * 0.05)]
     if close:
         print('Near misses:', ', '.join(f"{l['player']} {l['line']}+ {LABEL[l['m']]} ({l['actual']})" for l in close))
+
+fouled = [l for l in legs if l['result'] == 'miss' and (l.get('pf') or 0) >= 5]
+if fouled:
+    print('Foul trouble (5+ fouls):', ', '.join(f"{l['player']} ({l['pf']} PF, {l.get('min')} min)" for l in fouled))
 
 if a.learn:
     # Only adjust a stat once it has 30+ graded legs, and by at most 5 points, half the gap.

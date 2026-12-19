@@ -34,4 +34,7 @@ Commit the updated picks.json and adjust.json.
   matters once the model is used (+/-1 point). Home is ~+1.
 - First 13 bets (12/17-12/18): 8-5, +$6. Model averaged 68% on them, the market 59%, actual 62%: the
   market knows things the box scores don't (minutes, rotations), hence `trust`.
-- Losses so far: role/minutes cuts (Diabate 16 min), lines landing 1 short (McCaffrey 39 rush yds).
+- Losses so far: foul trouble (Diabate, 16 min on 12/18), a line landing 1 short (McCaffrey 39 rush yds).
+  Foul trouble is mostly bad luck, not a sign the pick was wrong. Game logs now keep fouls (`pf`); the
+  screen tags foul-prone players (3.5+ fouls a game over the last 10) and grade.py lists 5+ foul misses.
+  Once there's a season of `pf` data, backtest whether foul-prone bigs miss more than the model says.

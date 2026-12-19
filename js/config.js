@@ -37,6 +37,7 @@ const BASKETBALL_STATS = {
   ast: ['assists', 'AST'],
   stl: ['steals', 'STL'],
   blk: ['blocks', 'BLK'],
+  pf: ['fouls', 'personalFouls', 'PF'], // kept for the pick grader (foul trouble), not shown
   tpm: [
     'threePointFieldGoalsMade-threePointFieldGoalsAttempted',
     'threePointFieldGoalsMade',

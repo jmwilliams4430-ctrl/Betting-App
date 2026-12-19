@@ -59,7 +59,9 @@ for (nk, m, line), q in best.items():
     game = f"{p['team']} {s.get('h', '')} {s.get('opp', '?')}"
     tag = f" [{i['status']}]" if i else ''
     tr = info['trend']
-    trs = '' if tr is None else (' min↑' if tr > 1.05 else ' min↓' if tr < 0.85 else '')
+    pfs = [g.get('pf') for g in games[-10:] if g.get('pf') is not None]
+    foul = ' fouls' if len(pfs) >= 5 and sum(pfs) / len(pfs) >= 3.5 else ''  # foul-prone: minutes can vanish
+    trs = foul + ('' if tr is None else (' min↑' if tr > 1.05 else ' min↓' if tr < 0.85 else ''))
     venues = ' '.join(f"{v} {round(x * 100)}" for v, x in sorted(both[(nk, m, line)].items()))
     rows.append(dict(edge=trust * (pr - q['cost']), p=pr, q=q, p_name=p['name'], m=m, line=line, game=game,
                      txt=f"{p['name']} {line}+ {LABEL[m]}{tag}{trs} | {game} | {venues} | model {pr * 100:.0f}% | L10 {info['hits10']}/10 {info['l10']}"))
