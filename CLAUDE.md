@@ -1,0 +1,37 @@
+# Prop Streaks: notes for Claude
+
+Static ES-module site (no build step), deployed by GitHub Pages from `claude/keen-hypatia-jlpx2l`.
+`scripts/build-data.mjs` (run by `.github/workflows/pages.yml`) fetches ESPN, Kalshi and Polymarket US
+and publishes `data/*.json` to https://jmwilliams4430-ctrl.github.io/Betting-App/data/.
+Run `node --test test/*.test.mjs` before pushing.
+
+## Giving picks ("give me picks for tonight")
+
+1. Refresh the data: `gh api repos/jmwilliams4430-ctrl/Betting-App/actions/workflows/pages.yml/dispatches -X POST -f ref=claude/keen-hypatia-jlpx2l`,
+   then wait for the run to complete (until-loop on its status). The job log also has `Matchups <LEAGUE>`
+   groups with injuries and defense-vs-position, useful for the "why".
+2. `python3 tools/screen.py nba YYYY-MM-DD` (US Eastern date of the games; also `nfl`). It ranks props by
+   edge = trust x (model chance - cheaper venue's cost). Check injuries (DTD = avoid) before using a pick.
+3. Give a table: bet, venue (cheaper one), units, stake, payout if it hits. The user's unit is **$5**.
+   Default shape: ~75-80% singles at the listed lines, one 2-3 leg combo (each leg 72%+ model, different
+   games) for ~20-25%. Don't stack two bets on the same game unless they're the best by far.
+4. **Log every recommended bet in `tools/picks.json`** (stake, price, p_model, combo legs) and commit it.
+   That's how the picks get graded and the model learns.
+
+## After the games ("how did we do")
+
+`python3 tools/grade.py --learn` grades `tools/picks.json` from the site's box scores, prints the record
+(overall, per night, singles vs combos, by stat and price band) and refreshes `tools/adjust.json`:
+- `trust`: how much the model's disagreement with the market has paid off (starts 0.5, shrunk toward it).
+- `<league>:<stat>`: per-stat correction, only after 30+ graded legs, max +/-5 points.
+Commit the updated picks.json and adjust.json.
+
+## What the data has shown so far
+
+- Last-10 hit rates overstate: "10 of 10" hits ~83% when the line is near the player's average (the
+  backtest, `tools/backtest.py`). The model blends the last 20 games and shrinks toward 50%.
+- Rising minutes (last 3 vs last 10) add ~+4.6 points; falling minutes about -2. Matchup rank barely
+  matters once the model is used (+/-1 point). Home is ~+1.
+- First 13 bets (12/17-12/18): 8-5, +$6. Model averaged 68% on them, the market 59%, actual 62%: the
+  market knows things the box scores don't (minutes, rotations), hence `trust`.
+- Losses so far: role/minutes cuts (Diabate 16 min), lines landing 1 short (McCaffrey 39 rush yds).
