@@ -338,6 +338,30 @@
      "p_model": 0.81
     }
    ]
+  },
+  {
+   "type": "single",
+   "slate": "2026-12-19",
+   "league": "nfl",
+   "player": "Makai Lemon",
+   "m": "rec",
+   "line": 3,
+   "venue": "Polymarket",
+   "price": 0.64,
+   "stake": 6,
+   "p_model": 0.74
+  },
+  {
+   "type": "single",
+   "slate": "2026-12-19",
+   "league": "nfl",
+   "player": "Caleb Williams",
+   "m": "rushAtt",
+   "line": 4,
+   "venue": "Kalshi",
+   "price": 0.52,
+   "stake": 3,
+   "p_model": 0.65
   }
  ]
 }
