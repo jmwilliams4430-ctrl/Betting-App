@@ -145,7 +145,9 @@
    "actual": 11,
    "result": "miss",
    "net": -15,
-   "why_missed": "foul trouble (per user), 16 min"
+   "why_missed": "foul trouble: 5 fouls in 16 min",
+   "pf": 5,
+   "min": 16
   },
   {
    "league": "nba",
