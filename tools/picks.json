@@ -1,6 +1,6 @@
 {
- "unit": 5,
- "note": "Every bet Claude recommended. stake in dollars; price = cheaper venue at the time; p_model = tools/model.py chance before the game.",
+ "unit": 3,
+ "note": "Every bet Claude recommended. stake in dollars (unit was $5 through 12/18, $3 from 12/19); price = cheaper venue at the time; p_model = tools/model.py chance before the game.",
  "bets": [
   {
    "league": "nba",
@@ -257,7 +257,7 @@
    "line": 12,
    "venue": "either",
    "price": 0.45,
-   "stake": 15,
+   "stake": 9,
    "p_model": 0.7
   },
   {
@@ -269,7 +269,7 @@
    "line": 10,
    "venue": "Polymarket",
    "price": 0.61,
-   "stake": 15,
+   "stake": 9,
    "p_model": 0.76
   },
   {
@@ -281,7 +281,7 @@
    "line": 10,
    "venue": "Kalshi",
    "price": 0.59,
-   "stake": 10,
+   "stake": 6,
    "p_model": 0.74
   },
   {
@@ -293,7 +293,7 @@
    "line": 3,
    "venue": "Polymarket",
    "price": 0.7,
-   "stake": 10,
+   "stake": 6,
    "p_model": 0.81
   },
   {
@@ -305,7 +305,7 @@
    "line": 4,
    "venue": "either",
    "price": 0.68,
-   "stake": 10,
+   "stake": 6,
    "p_model": 0.78
   },
   {
@@ -313,7 +313,7 @@
    "slate": "2026-12-19",
    "venue": "Kalshi",
    "price": 0.416,
-   "stake": 20,
+   "stake": 12,
    "p_model": 0.592,
    "legs": [
     {

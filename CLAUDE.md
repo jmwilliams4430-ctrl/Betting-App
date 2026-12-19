@@ -12,7 +12,7 @@ Run `node --test test/*.test.mjs` before pushing.
    groups with injuries and defense-vs-position, useful for the "why".
 2. `python3 tools/screen.py nba YYYY-MM-DD` (US Eastern date of the games; also `nfl`). It ranks props by
    edge = trust x (model chance - cheaper venue's cost). Check injuries (DTD = avoid) before using a pick.
-3. Give a table: bet, venue (cheaper one), units, stake, payout if it hits. The user's unit is **$5**.
+3. Give a table: bet, venue (cheaper one), units, stake, payout if it hits. The user's unit is **$3** (was $5 through 12/18).
    Default shape: ~75-80% singles at the listed lines, one 2-3 leg combo (each leg 72%+ model, different
    games) for ~20-25%. Don't stack two bets on the same game unless they're the best by far.
 4. **Log every recommended bet in `tools/picks.json`** (stake, price, p_model, combo legs) and commit it.
