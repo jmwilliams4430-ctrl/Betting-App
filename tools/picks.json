@@ -403,6 +403,109 @@
    "actual": 5,
    "result": "hit",
    "net": 2.77
+  },
+  {
+   "type": "single",
+   "slate": "2026-12-20",
+   "league": "nfl",
+   "player": "Jared Goff",
+   "m": "passYds",
+   "line": 250,
+   "venue": "Polymarket",
+   "price": 0.43,
+   "stake": 9,
+   "p_model": 0.7
+  },
+  {
+   "type": "single",
+   "slate": "2026-12-20",
+   "league": "nfl",
+   "player": "Jahmyr Gibbs",
+   "m": "recYds",
+   "line": 20,
+   "venue": "Kalshi",
+   "price": 0.62,
+   "stake": 6,
+   "p_model": 0.77
+  },
+  {
+   "type": "single",
+   "slate": "2026-12-20",
+   "league": "nfl",
+   "player": "Ashton Jeanty",
+   "m": "rushRecYds",
+   "line": 60,
+   "venue": "Polymarket",
+   "price": 0.57,
+   "stake": 6,
+   "p_model": 0.72
+  },
+  {
+   "type": "single",
+   "slate": "2026-12-20",
+   "league": "nba",
+   "player": "Zion Williamson",
+   "m": "pts",
+   "line": 20,
+   "venue": "either",
+   "price": 0.58,
+   "stake": 9,
+   "p_model": 0.77
+  },
+  {
+   "type": "single",
+   "slate": "2026-12-20",
+   "league": "nba",
+   "player": "Meleek Thomas",
+   "m": "pra",
+   "line": 10,
+   "venue": "Polymarket",
+   "price": 0.65,
+   "stake": 6,
+   "p_model": 0.82
+  },
+  {
+   "type": "single",
+   "slate": "2026-12-20",
+   "league": "nba",
+   "player": "Tari Eason",
+   "m": "pra",
+   "line": 15,
+   "venue": "Polymarket",
+   "price": 0.54,
+   "stake": 6,
+   "p_model": 0.71
+  },
+  {
+   "type": "combo",
+   "slate": "2026-12-20",
+   "venue": "Kalshi",
+   "price": 0.338,
+   "stake": 12,
+   "p_model": 0.511,
+   "legs": [
+    {
+     "league": "nba",
+     "player": "Duncan Robinson",
+     "m": "pts",
+     "line": 10,
+     "p_model": 0.83
+    },
+    {
+     "league": "nba",
+     "player": "Fred VanVleet",
+     "m": "pra",
+     "line": 15,
+     "p_model": 0.81
+    },
+    {
+     "league": "nba",
+     "player": "Darius Garland",
+     "m": "ast",
+     "line": 6,
+     "p_model": 0.76
+    }
+   ]
   }
  ]
 }
