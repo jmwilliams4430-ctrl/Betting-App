@@ -38,3 +38,7 @@ Commit the updated picks.json and adjust.json.
   Foul trouble is mostly bad luck, not a sign the pick was wrong. Game logs now keep fouls (`pf`); the
   screen tags foul-prone players (3.5+ fouls a game over the last 10) and grade.py lists 5+ foul misses.
   Once there's a season of `pf` data, backtest whether foul-prone bigs miss more than the model says.
+- 12/19: Swift 12+ carries missed (9): CHI trailed and threw 36 times, and Monangai split carries 9-9.
+  RB volume props are game-script bets; avoid them on underdogs and in two-back committees.
+- After 21 bets: 13-8, about break-even (-$2). Legs hit 67% vs model 75%, so the model still runs hot;
+  `trust` is down to 0.31. Singles beat their prices (67% vs 62%); combos are 1-2.
