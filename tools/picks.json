@@ -258,7 +258,10 @@
    "venue": "either",
    "price": 0.45,
    "stake": 9,
-   "p_model": 0.7
+   "p_model": 0.7,
+   "actual": 9,
+   "result": "miss",
+   "net": -9
   },
   {
    "type": "single",
@@ -270,7 +273,12 @@
    "venue": "Polymarket",
    "price": 0.61,
    "stake": 9,
-   "p_model": 0.76
+   "p_model": 0.76,
+   "min": 35,
+   "pf": 4,
+   "actual": 13,
+   "result": "hit",
+   "net": 5.75
   },
   {
    "type": "single",
@@ -282,7 +290,12 @@
    "venue": "Kalshi",
    "price": 0.59,
    "stake": 6,
-   "p_model": 0.74
+   "p_model": 0.74,
+   "min": 21,
+   "pf": 1,
+   "actual": 23,
+   "result": "hit",
+   "net": 4.17
   },
   {
    "type": "single",
@@ -294,7 +307,12 @@
    "venue": "Polymarket",
    "price": 0.7,
    "stake": 6,
-   "p_model": 0.81
+   "p_model": 0.81,
+   "min": 35,
+   "pf": 4,
+   "actual": 5,
+   "result": "hit",
+   "net": 2.57
   },
   {
    "type": "single",
@@ -306,7 +324,12 @@
    "venue": "either",
    "price": 0.68,
    "stake": 6,
-   "p_model": 0.78
+   "p_model": 0.78,
+   "min": 39,
+   "pf": 3,
+   "actual": 3,
+   "result": "miss",
+   "net": -6
   },
   {
    "type": "combo",
@@ -321,23 +344,35 @@
      "player": "Walker Kessler",
      "m": "pra",
      "line": 20,
-     "p_model": 0.88
+     "p_model": 0.88,
+     "min": 35,
+     "pf": 4,
+     "actual": 25,
+     "result": "hit"
     },
     {
      "league": "nfl",
      "player": "D'Andre Swift",
      "m": "rushYds",
      "line": 30,
-     "p_model": 0.83
+     "p_model": 0.83,
+     "actual": 25,
+     "result": "miss"
     },
     {
      "league": "nba",
      "player": "Deni Avdija",
      "m": "pts",
      "line": 20,
-     "p_model": 0.81
+     "p_model": 0.81,
+     "min": 40,
+     "pf": 1,
+     "actual": 16,
+     "result": "miss"
     }
-   ]
+   ],
+   "result": "miss",
+   "net": -12
   },
   {
    "type": "single",
@@ -349,7 +384,10 @@
    "venue": "Polymarket",
    "price": 0.64,
    "stake": 6,
-   "p_model": 0.74
+   "p_model": 0.74,
+   "actual": 4,
+   "result": "hit",
+   "net": 3.38
   },
   {
    "type": "single",
@@ -361,7 +399,10 @@
    "venue": "Kalshi",
    "price": 0.52,
    "stake": 3,
-   "p_model": 0.65
+   "p_model": 0.65,
+   "actual": 5,
+   "result": "hit",
+   "net": 2.77
   }
  ]
 }
