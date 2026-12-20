@@ -506,6 +506,30 @@
      "p_model": 0.76
     }
    ]
+  },
+  {
+   "type": "single",
+   "slate": "2026-12-20",
+   "league": "nfl",
+   "player": "Woody Marks",
+   "m": "rushYds",
+   "line": 40,
+   "venue": "Polymarket",
+   "price": 0.47,
+   "stake": 6,
+   "p_model": 0.66
+  },
+  {
+   "type": "single",
+   "slate": "2026-12-20",
+   "league": "nfl",
+   "player": "Germie Bernard",
+   "m": "recYds",
+   "line": 25,
+   "venue": "Kalshi",
+   "price": 0.43,
+   "stake": 3,
+   "p_model": 0.59
   }
  ]
 }
