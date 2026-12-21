@@ -5,6 +5,7 @@ import { buildTeamData } from './teams.js';
 import { fetchInjuries, injuriesByTeam, returningPlayers } from './injuries.js';
 import { fetchRoster, searchPlayers } from './roster.js';
 import { scalarRows } from './ladders.js';
+import { etDate, legLabel, payout, unitOf, record, bySlate, todaysAlerts } from './picks.js';
 import { fetchGameLines, gameLineRows } from './gamelines.js';
 import { computeRows, onePerPlayer, lineStats, sampleGames, bestLine, bestUnderLine, formatNote, bestBets, americanOdds, defenseVsPosition, usualValue, activePlayers, median, upcomingGames, dvpGroupOf, rangeStats, rangeFromLadder, smoothedRate } from './props.js';
 
@@ -59,6 +60,7 @@ const state = {
   teams: {}, // league -> { data, error, loading, progress }
   injuries: {}, // league -> { data, loading, fetchedAt }
   rosters: {}, // league -> { players, loading }
+  picks: null, // My picks tab: { book, alerts, loading, fetchedAt }
   lookups: {}, // "league:playerId" -> { games, error, loading, fetchedAt }
   pickMarket: null,
   ranges: {}, // Players tab range checker: "playerId:marketId" -> { lo, hi }
@@ -228,6 +230,25 @@ async function ensureInjuries(force = false) {
   if (key === state.league && state.view === 'matchups') render();
 }
 
+// My picks tab: the bets Claude logged (tools/picks.json) and the build's live alerts (data/alerts.json).
+async function getJson(url) {
+  try {
+    const r = await fetch(`${url}?t=${Date.now()}`, { cache: 'no-store' });
+    return r.ok ? await r.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+async function ensurePicks(force = false) {
+  const cur = state.picks;
+  if (cur && (cur.loading || (!force && Date.now() - cur.fetchedAt < 5 * 60 * 1000))) return;
+  state.picks = { ...(cur || {}), loading: true };
+  const [book, alerts] = await Promise.all([getJson('tools/picks.json'), getJson('data/alerts.json')]);
+  state.picks = { book, alerts, loading: false, fetchedAt: Date.now() };
+  if (state.view === 'picks') render();
+}
+
 // Players tab search list: browser cache, then the pre-built file, then every team's roster live.
 async function ensureRoster() {
   const key = state.league;
@@ -362,9 +383,12 @@ function renderChrome() {
   // Best Bets uses each market's own line, so the line pickers don't apply there;
   // Matchups is season-to-date team data, so none of the prop filters do.
   // Players is one player's game log: only the sample and the search apply.
-  const mu = state.view === 'matchups';
+  const pk = state.view === 'picks';
+  const mu = state.view === 'matchups' || pk; // My picks uses none of the filters either
   const pl = state.view === 'players';
   for (const id of ['minRate', 'floor']) $(id).closest('.field').hidden = state.view === 'bets' || mu || pl;
+  $('search').closest('.field').hidden = pk;
+  $('leagues').hidden = pk;
   // Game lines are team-level: no sample, prop chips or per-player toggle.
   const lad = state.view === 'bets' && state.betsKind === 'ladders' && hasLadders(state.league);
   const gl = showingLines();
@@ -389,6 +413,7 @@ function renderChrome() {
 
 function render() {
   renderChrome();
+  if (state.view === 'picks') return renderPicksView();
   if (state.loading) return;
   const d = state.data[state.league];
   if (!d) return;
@@ -1024,6 +1049,87 @@ function renderGameLines(d) {
     ${cards.length ? `<ul class="list">${cards.join('')}</ul>` : '<div class="empty">No games with both teams rated and Kalshi lines listed.</div>'}`;
 }
 
+// ---------- My picks ----------
+
+const money = (x) => `${x < 0 ? '−' : ''}$${Math.abs(x).toFixed(2)}`;
+const LEAGUE_TAG = { nba: 'NBA', nfl: 'NFL', wnba: 'WNBA', cfb: 'CFB' };
+
+function legResult(l) {
+  if (l.result === 'hit') return `<span class="up" title="${esc(String(l.actual ?? ''))}">✓</span>`;
+  if (l.result === 'miss') return `<span class="down" title="${esc(String(l.actual ?? ''))}">✗</span>`;
+  return '';
+}
+
+function pickRow(b, book) {
+  const what =
+    b.type === 'combo'
+      ? `<b>Combo</b><ul class="pk-legs">${b.legs.map((l) => `<li>${legResult(l)} ${esc(legLabel(l))}</li>`).join('')}</ul>`
+      : `${legResult(b)} <b>${esc(legLabel(b))}</b> <span class="muted">${esc(LEAGUE_TAG[b.league] || '')}</span>`;
+  const units = b.stake / unitOf(b, book);
+  const res =
+    b.result === 'hit'
+      ? `<span class="up">+${money(b.net)}</span>`
+      : b.result === 'miss'
+        ? `<span class="down">${money(b.net)}</span>`
+        : b.result === 'void'
+          ? '<span class="muted">void</span>'
+          : `<span class="muted">pays ${money(payout(b))}</span>`;
+  return `<tr><td class="pk-what">${what}</td><td>${esc(b.venue || '')} <span class="muted">${cents(b.price)}</span></td>
+    <td class="num">${fmt(units)}u</td><td class="num">${money(b.stake)}</td><td class="num">${res}</td></tr>`;
+}
+
+function recLine(r) {
+  const net = `<span class="${r.net >= 0 ? 'up' : 'down'}">${r.net >= 0 ? '+' : ''}${money(r.net)}</span>`;
+  return `<b>${r.w}–${r.l}</b> · staked ${money(r.staked)} · ${net}${r.pending ? ` · ${r.pending} pending` : ''}`;
+}
+
+function renderPicksView() {
+  const status = $('status');
+  status.className = 'status';
+  $('diag').hidden = true;
+  const pk = state.picks;
+  if (!pk || (pk.loading && !pk.book)) {
+    status.textContent = 'Loading your picks…';
+    $('results').innerHTML = '';
+    return;
+  }
+  const book = pk.book || { bets: [] };
+  const today = etDate();
+  const slates = bySlate(book.bets || []);
+  const cur = slates.find((s) => s.slate === today) || slates[0];
+  const alerts = todaysAlerts(pk.alerts, today);
+  status.innerHTML = `All picks: ${recLine(record(book.bets || []))} · unit $${book.unit || 3}`;
+
+  const table = (s) => `<table class="mtable pk-table"><thead><tr><th>Bet</th><th>Where</th><th class="num">Units</th><th class="num">Stake</th><th class="num">Result</th></tr></thead>
+    <tbody>${s.bets.map((b) => pickRow(b, book)).join('')}</tbody></table>`;
+  const dayName = (d) => new Date(`${d}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', month: 'numeric', day: 'numeric' });
+  const time = (t) => new Date(t).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+
+  const alertHtml = alerts.length
+    ? `<ul class="pk-alerts">${alerts
+        .map(
+          (a) => `<li><div><b>${esc(a.star)} OUT</b> (${esc(a.team)}) <span class="muted">${a.news === false ? 'known before today, likely priced in' : `news at ${esc(time(a.at))}`}</span></div>
+        <ul>${a.props.map((p) => `<li>${esc(legLabel(p))} · <b>${esc(p.venue)} ${cents(p.price)}</b> <span class="muted">model ${pct(p.p)}</span></li>`).join('')}</ul></li>`,
+        )
+        .join('')}</ul>`
+    : `<p class="muted">No alerts yet today. When a star gets ruled out and his teammates' props look cheap, they show up here and on your phone.</p>`;
+
+  const head = cur
+    ? `<h2 class="pk-h">${cur.slate === today ? "Today's picks" : `Latest picks · ${esc(dayName(cur.slate))}`}</h2>
+       <p class="muted">${recLine(cur.rec)}</p>${table(cur)}`
+    : `<div class="empty">No picks yet. Ask Claude for picks and they'll show up here.</div>`;
+  const past = slates
+    .filter((s) => s !== cur)
+    .map((s) => `<details class="pk-day"><summary>${esc(dayName(s.slate))} · ${recLine(s.rec)}</summary>${table(s)}</details>`)
+    .join('');
+
+  $('results').innerHTML = `<section class="pk">${head}
+    <h2 class="pk-h">Live alerts</h2>${alertHtml}
+    ${past ? `<h2 class="pk-h">Past days</h2>${past}` : ''}
+    <p class="explain">Picks are the bets Claude recommended, at the price when given; "pays" is what comes back if it hits (fees not included). Alerts are automatic: the site checks every hour (every 20 minutes in the late afternoon and evening) and flags teammates' props when an 18+ point scorer is newly ruled out. They're leads, not picks: check the price before betting.</p>
+  </section>`;
+}
+
 // ---------- Players: any player's game log ----------
 
 function seasonLabel(s) {
@@ -1283,6 +1389,7 @@ $('view').addEventListener('click', (e) => {
   state.expanded = null;
   savePrefs();
   render();
+  if (state.view === 'picks') ensurePicks();
   if (state.view === 'bets') ensureOdds();
   if (showingLines()) ensureTeams();
   if (state.view === 'matchups') {
@@ -1423,6 +1530,7 @@ $('results').addEventListener('keydown', (e) => {
 });
 
 $('refresh').addEventListener('click', () => {
+  if (state.view === 'picks') return ensurePicks(true);
   ensureData(true);
   if (state.view === 'bets') ensureOdds(true);
   if (state.view === 'matchups') {
@@ -1436,6 +1544,7 @@ $('floor').innerHTML = LINE_FLOORS.map((f) => `<option value="${f.value}">${esc(
 if (!LINE_FLOORS.some((f) => String(f.value) === state.floor)) state.floor = String(DEFAULT_FLOOR);
 renderChrome();
 ensureData();
+if (state.view === 'picks') ensurePicks();
 if (state.view === 'bets') ensureOdds();
 if (state.view === 'matchups') {
   ensureTeams();

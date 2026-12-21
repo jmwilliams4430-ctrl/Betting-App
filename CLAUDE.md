@@ -2,7 +2,7 @@
 
 Static ES-module site (no build step), deployed by GitHub Pages from `claude/keen-hypatia-jlpx2l`.
 `scripts/build-data.mjs` (run by `.github/workflows/pages.yml`) fetches ESPN, Kalshi and Polymarket US
-on a schedule (hourly 10am-11pm ET, every 4h overnight) and publishes `data/*.json` to https://jmwilliams4430-ctrl.github.io/Betting-App/data/.
+on a schedule (hourly 10am-11pm ET, every 20 min 4-9pm ET, every 4h overnight) and publishes `data/*.json` to https://jmwilliams4430-ctrl.github.io/Betting-App/data/.
 Run `node --test test/*.test.mjs` before pushing.
 
 ## Giving picks ("give me picks for tonight")
@@ -27,6 +27,16 @@ Run `node --test test/*.test.mjs` before pushing.
    games) for ~20-25%. Don't stack two bets on the same game unless they're the best by far.
 4. **Log every recommended bet in `tools/picks.json`** (stake, price, p_model, combo legs) and commit it.
    That's how the picks get graded and the model learns.
+
+## My picks tab and phone alerts
+
+- The site's **My picks** tab reads `tools/picks.json` (today's bets with stake and payout, past days, record)
+  and `data/alerts.json`. Pushing picks.json redeploys the site, so log picks before giving the table.
+- `tools/alerts.py` runs in the build after the data refresh (every 20 min 4-9pm ET, hourly otherwise). It pushes
+  to the user's phone via ntfy (repo secret `NTFY_TOPIC`; without it, alerts only show on the tab):
+  an 18+ ppg star newly ruled OUT since the previous build (with up to 3 teammates' boosted props, edge 3%+),
+  and "Today's picks are up" when picks.json gains bets for today. Outs known before today show on the tab
+  marked "likely priced in" but don't buzz the phone. Dry run: `ALERTS_DATA=<dir with nba*.json> ALERTS_NOW=<iso> python3 tools/alerts.py`.
 
 ## After the games ("how did we do")
 

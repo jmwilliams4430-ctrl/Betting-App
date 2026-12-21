@@ -321,3 +321,16 @@ button, select, input { font: inherit; color: inherit; }
   .dvp-games li { grid-template-columns: 34px 1fr auto auto 14px; gap: 6px; font-size: 12px; }
   .brand .sub { margin-bottom: 10px; }
 }
+
+/* My picks */
+.pk-h { font-size: 16px; margin: 18px 0 6px; }
+.pk-table td { white-space: normal; vertical-align: top; }
+.pk-what { min-width: 170px; }
+.pk-legs { margin: 4px 0 0; padding-left: 16px; font-size: 13px; }
+.pk-alerts { list-style: none; padding: 0; margin: 0; }
+.pk-alerts > li { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; margin-bottom: 8px; }
+.pk-alerts ul { margin: 6px 0 0; padding-left: 18px; font-size: 13.5px; }
+.pk-day { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 12px; margin-bottom: 8px; }
+.pk-day summary { cursor: pointer; }
+.pk-day .mtable { margin-top: 8px; }
+.pk .muted { color: var(--muted); }
