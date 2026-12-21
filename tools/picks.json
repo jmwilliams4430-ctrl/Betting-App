@@ -580,43 +580,68 @@
    "type": "single",
    "slate": "2026-12-21",
    "league": "nba",
-   "player": "Dylan Harper",
-   "m": "pts",
-   "line": 30,
    "venue": "Polymarket",
-   "price": 0.14,
-   "stake": 3,
    "unit": 3,
-   "p_model": 0.29,
-   "why": "Wemby ruled out (user report, before ESPN listed it); Fox also out"
-  },
-  {
-   "type": "single",
-   "slate": "2026-12-21",
-   "league": "nba",
    "player": "VJ Edgecombe",
    "m": "ast",
    "line": 4,
-   "venue": "Polymarket",
-   "price": 0.56,
+   "price": 0.55,
    "stake": 6,
-   "unit": 3,
    "p_model": 0.86,
-   "why": "Embiid out; Edgecombe 4+ ast in 9 of last 10 (5, 7, 4 without Embiid), priced 56c"
+   "why": "Embiid out, minutes up; 4+ ast in 9 of last 10"
   },
   {
    "type": "single",
    "slate": "2026-12-21",
    "league": "nba",
+   "venue": "Polymarket",
+   "unit": 3,
    "player": "VJ Edgecombe",
    "m": "ast",
    "line": 6,
-   "venue": "Polymarket",
    "price": 0.22,
    "stake": 3,
-   "unit": 3,
    "p_model": 0.56,
-   "why": "Embiid out; Edgecombe 4+ ast in 9 of last 10 (5, 7, 4 without Embiid), priced 56c"
+   "why": "Embiid out; 6+ ast in 5 of last 10 at 22c"
+  },
+  {
+   "type": "single",
+   "slate": "2026-12-21",
+   "league": "nba",
+   "venue": "Polymarket",
+   "unit": 3,
+   "player": "Anthony Black",
+   "m": "ast",
+   "line": 6,
+   "price": 0.32,
+   "stake": 3,
+   "p_model": 0.57,
+   "why": "Franz Wagner out, minutes up"
+  },
+  {
+   "type": "combo",
+   "slate": "2026-12-21",
+   "venue": "Kalshi",
+   "price": 0.43,
+   "stake": 3,
+   "unit": 3,
+   "p_model": 0.66,
+   "legs": [
+    {
+     "league": "nba",
+     "player": "Anthony Black",
+     "m": "ast",
+     "line": 4,
+     "p_model": 0.82
+    },
+    {
+     "league": "nba",
+     "player": "Derrick Jones Jr.",
+     "m": "pra",
+     "line": 10,
+     "p_model": 0.81
+    }
+   ]
   }
  ]
 }
