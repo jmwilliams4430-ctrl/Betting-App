@@ -4,7 +4,10 @@ on:
   push:
   workflow_dispatch:
   schedule:
-    - cron: '17 */4 * * *' # every 4 hours
+    # Times are UTC. Hourly 10am-11pm US Eastern (15:00-04:00 UTC) so late injury news and prop
+    # prices reach the site before games; every 4 hours overnight.
+    - cron: '17 0-4,15-23 * * *'
+    - cron: '17 8,12 * * *'
 
 permissions:
   contents: read

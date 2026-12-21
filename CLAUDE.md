@@ -2,7 +2,7 @@
 
 Static ES-module site (no build step), deployed by GitHub Pages from `claude/keen-hypatia-jlpx2l`.
 `scripts/build-data.mjs` (run by `.github/workflows/pages.yml`) fetches ESPN, Kalshi and Polymarket US
-and publishes `data/*.json` to https://jmwilliams4430-ctrl.github.io/Betting-App/data/.
+on a schedule (hourly 10am-11pm ET, every 4h overnight) and publishes `data/*.json` to https://jmwilliams4430-ctrl.github.io/Betting-App/data/.
 Run `node --test test/*.test.mjs` before pushing.
 
 ## Giving picks ("give me picks for tonight")
