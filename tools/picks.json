@@ -575,6 +575,48 @@
    "actual": 46,
    "result": "hit",
    "net": 3.98
+  },
+  {
+   "type": "single",
+   "slate": "2026-12-21",
+   "league": "nba",
+   "player": "Dylan Harper",
+   "m": "pts",
+   "line": 20,
+   "venue": "Polymarket",
+   "price": 0.53,
+   "stake": 6,
+   "unit": 3,
+   "p_model": 0.55,
+   "why": "Wemby ruled out (user report, before ESPN listed it); Fox also out"
+  },
+  {
+   "type": "single",
+   "slate": "2026-12-21",
+   "league": "nba",
+   "player": "Dylan Harper",
+   "m": "pts",
+   "line": 30,
+   "venue": "Polymarket",
+   "price": 0.16,
+   "stake": 3,
+   "unit": 3,
+   "p_model": 0.29,
+   "why": "Wemby ruled out (user report, before ESPN listed it); Fox also out"
+  },
+  {
+   "type": "single",
+   "slate": "2026-12-21",
+   "league": "nba",
+   "player": "Stephon Castle",
+   "m": "ast",
+   "line": 8,
+   "venue": "Polymarket",
+   "price": 0.57,
+   "stake": 3,
+   "unit": 3,
+   "p_model": 0.6,
+   "why": "Wemby ruled out (user report, before ESPN listed it); Fox also out"
   }
  ]
 }
