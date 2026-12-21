@@ -414,7 +414,11 @@
    "venue": "Polymarket",
    "price": 0.43,
    "stake": 9,
-   "p_model": 0.7
+   "p_model": 0.7,
+   "actual": 167,
+   "result": "miss",
+   "net": -9,
+   "source": "user"
   },
   {
    "type": "single",
@@ -426,7 +430,11 @@
    "venue": "Kalshi",
    "price": 0.62,
    "stake": 6,
-   "p_model": 0.77
+   "p_model": 0.77,
+   "actual": 19,
+   "result": "miss",
+   "net": -6,
+   "source": "user"
   },
   {
    "type": "single",
