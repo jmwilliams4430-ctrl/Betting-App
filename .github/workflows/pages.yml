@@ -3,6 +3,11 @@ name: Update stats & deploy site
 on:
   push:
   workflow_dispatch:
+    inputs:
+      test_alert:
+        description: Send a test notification to the phone
+        type: boolean
+        default: false
   schedule:
     # Times are UTC. Hourly 10am-11pm US Eastern (15:00-04:00 UTC) so late injury news and prop
     # prices reach the site before games; every 4 hours overnight.
@@ -41,6 +46,7 @@ jobs:
         continue-on-error: true
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          ALERTS_TEST: ${{ inputs.test_alert }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

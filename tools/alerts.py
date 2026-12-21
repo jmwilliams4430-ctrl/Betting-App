@@ -129,6 +129,10 @@ def main():
     adj = adjustments()
     trust = adj.get('trust', 0.5)
     topic = os.environ.get('NTFY_TOPIC', '').strip()
+    if os.environ.get('ALERTS_TEST') == 'true':
+        print('test notification:', 'sent' if topic and notify(topic, 'Prop Streaks test',
+              'Alerts are working. You will get one when a star is ruled out or picks go up.', tags='white_check_mark')
+              else 'not sent (no NTFY_TOPIC)')
 
     new = []
     for league in ('nba', 'wnba'):
