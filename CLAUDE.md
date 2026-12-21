@@ -43,5 +43,9 @@ Commit the updated picks.json and adjust.json.
   Once there's a season of `pf` data, backtest whether foul-prone bigs miss more than the model says.
 - 12/19: Swift 12+ carries missed (9): CHI trailed and threw 36 times, and Monangai split carries 9-9.
   RB volume props are game-script bets; avoid them on underdogs and in two-back committees.
+- 12/20: Woody Marks 40+ rush yds got 4 carries (7 yds) in a 16-10 loss. NFL RB rushing props are 1-4
+  (only a QB's rush attempts hit): skip RB rushing yards/carries unless the case is overwhelming.
+- After 27 bets: 16-11, -$9.78. Hit rate 59% vs average price 58%: no edge over the market yet, and the
+  model runs ~9 points hot (legs 66% vs 75%); trust is 0.28.
 - After 21 bets: 13-8, about break-even (-$2). Legs hit 67% vs model 75%, so the model still runs hot;
   `trust` is down to 0.31. Singles beat their prices (67% vs 62%); combos are 1-2.
