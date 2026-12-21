@@ -537,10 +537,14 @@
      "player": "Darius Garland",
      "m": "ast",
      "line": 6,
-     "p_model": 0.76
+     "p_model": 0.76,
+     "result": "hit",
+     "actual": 6,
+     "source": "user: 6 ast at half"
     }
    ],
-   "result": null
+   "result": "hit",
+   "net": 23.5
   },
   {
    "type": "single",
