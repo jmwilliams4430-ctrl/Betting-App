@@ -594,15 +594,29 @@
    "type": "single",
    "slate": "2026-12-21",
    "league": "nba",
-   "player": "Stephon Castle",
+   "player": "VJ Edgecombe",
    "m": "ast",
-   "line": 8,
+   "line": 4,
    "venue": "Polymarket",
-   "price": 0.57,
+   "price": 0.56,
+   "stake": 6,
+   "unit": 3,
+   "p_model": 0.86,
+   "why": "Embiid out; Edgecombe 4+ ast in 9 of last 10 (5, 7, 4 without Embiid), priced 56c"
+  },
+  {
+   "type": "single",
+   "slate": "2026-12-21",
+   "league": "nba",
+   "player": "VJ Edgecombe",
+   "m": "ast",
+   "line": 6,
+   "venue": "Polymarket",
+   "price": 0.22,
    "stake": 3,
    "unit": 3,
-   "p_model": 0.6,
-   "why": "Wemby ruled out (user report, before ESPN listed it); Fox also out"
+   "p_model": 0.56,
+   "why": "Embiid out; Edgecombe 4+ ast in 9 of last 10 (5, 7, 4 without Embiid), priced 56c"
   }
  ]
 }
