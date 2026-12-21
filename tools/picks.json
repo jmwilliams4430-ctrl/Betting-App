@@ -438,7 +438,10 @@
    "venue": "Polymarket",
    "price": 0.57,
    "stake": 6,
-   "p_model": 0.72
+   "p_model": 0.72,
+   "actual": 125,
+   "result": "hit",
+   "net": 4.53
   },
   {
    "type": "single",
@@ -450,7 +453,12 @@
    "venue": "either",
    "price": 0.58,
    "stake": 9,
-   "p_model": 0.77
+   "p_model": 0.77,
+   "min": 40,
+   "pf": 4,
+   "actual": 17,
+   "result": "miss",
+   "net": -9
   },
   {
    "type": "single",
@@ -462,7 +470,12 @@
    "venue": "Polymarket",
    "price": 0.65,
    "stake": 6,
-   "p_model": 0.82
+   "p_model": 0.82,
+   "min": 20,
+   "pf": 3,
+   "actual": 7,
+   "result": "miss",
+   "net": -6
   },
   {
    "type": "single",
@@ -474,7 +487,12 @@
    "venue": "Polymarket",
    "price": 0.54,
    "stake": 6,
-   "p_model": 0.71
+   "p_model": 0.71,
+   "min": 28,
+   "pf": 3,
+   "actual": 18,
+   "result": "hit",
+   "net": 5.11
   },
   {
    "type": "combo",
@@ -489,14 +507,22 @@
      "player": "Duncan Robinson",
      "m": "pts",
      "line": 10,
-     "p_model": 0.83
+     "p_model": 0.83,
+     "min": 34,
+     "pf": 1,
+     "actual": 15,
+     "result": "hit"
     },
     {
      "league": "nba",
      "player": "Fred VanVleet",
      "m": "pra",
      "line": 15,
-     "p_model": 0.81
+     "p_model": 0.81,
+     "min": 34,
+     "pf": 3,
+     "actual": 28,
+     "result": "hit"
     },
     {
      "league": "nba",
@@ -505,7 +531,8 @@
      "line": 6,
      "p_model": 0.76
     }
-   ]
+   ],
+   "result": null
   },
   {
    "type": "single",
@@ -517,7 +544,10 @@
    "venue": "Polymarket",
    "price": 0.47,
    "stake": 6,
-   "p_model": 0.66
+   "p_model": 0.66,
+   "actual": 7,
+   "result": "miss",
+   "net": -6
   },
   {
    "type": "single",
@@ -529,7 +559,10 @@
    "venue": "Kalshi",
    "price": 0.43,
    "stake": 3,
-   "p_model": 0.59
+   "p_model": 0.59,
+   "actual": 46,
+   "result": "hit",
+   "net": 3.98
   }
  ]
 }
