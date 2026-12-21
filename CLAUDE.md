@@ -15,6 +15,13 @@ Run `node --test test/*.test.mjs` before pushing.
    Its L10 lists run oldest -> newest. NFL has no usage-trend adjustment yet, so the biggest NFL "edges"
    are often players whose role just shrank (12/20: Kyren Williams 4 and 6 carries last two games, priced
    23%). Check the last 2-3 games and the team's injury line (QB out?) before trusting a big NFL edge.
+   **Star-teammate-out boost (NBA):** the screen prints which 18+ ppg players are OUT/DTD today and adds
+   pts +7, PRA +9, pts+reb/pts+ast +7, ast +6 points to teammates' props (★ tag) when the absence is new
+   (star played 6+ of the teammate's last 10). DTD stars are only flagged (☆) - re-check near tip.
+   `--boosted` lists just those props. Backtest: `tools/backtest_teammate.py` (+9 to +12 actual vs model
+   for new absences; long absences and reb/3PM show nothing). The market prices news it already has
+   (12/21: KAT 15+ pts at 93% with Brunson out), so the edge is in news that breaks late: run the build
+   and `--boosted` again 60-90 min before tip, after injury reports update.
 3. Give a table: bet, venue (cheaper one), units, stake, payout if it hits. The user's unit is **$3** (was $5 through 12/18).
    Default shape: ~75-80% singles at the listed lines, one 2-3 leg combo (each leg 72%+ model, different
    games) for ~20-25%. Don't stack two bets on the same game unless they're the best by far.
@@ -30,6 +37,10 @@ Run `node --test test/*.test.mjs` before pushing.
 Commit the updated picks.json and adjust.json.
 
 ## What the data has shown so far
+
+- The approach after 30 bets (17-13, -$1): public stats (L10, matchups, DvP) are priced in, so bet on
+  things the price may not have caught yet: late injury news (teammate boost), minutes jumps, the cheaper
+  venue. Fewer bets: 3-4 on nights with a real reason, none on nights without.
 
 - Last-10 hit rates overstate: "10 of 10" hits ~83% when the line is near the player's average (the
   backtest, `tools/backtest.py`). The model blends the last 20 games and shrinks toward 50%.

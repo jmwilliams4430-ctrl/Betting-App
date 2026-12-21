@@ -8,13 +8,14 @@ Edge = trust x (model chance - the cheaper venue's cost, fee included). `trust` 
 and grade.py --learn moves it toward what the results show.
 """
 import argparse, collections
-from model import load, name_key, played, prob, adjustments, LABEL, et_date
+from model import load, name_key, played, prob, adjustments, LABEL, et_date, stars_out, new_absence, STAR_BOOST
 
 ap = argparse.ArgumentParser()
 ap.add_argument('league')
 ap.add_argument('date')
 ap.add_argument('--top', type=int, default=25)
 ap.add_argument('--local')
+ap.add_argument('--boosted', action='store_true', help='only props boosted by a star teammate being out')
 a = ap.parse_args()
 
 data = load(a.league, a.local)
@@ -28,6 +29,9 @@ adj = adjustments()
 trust = adj.get('trust', 0.5)
 players = {name_key(p['name']): p for p in data['players']}
 sched = data.get('schedule') or {}
+out_by_team = stars_out(data['players'], inj, a.league) if a.league in ('nba', 'wnba') else {}
+for team, ss in sorted(out_by_team.items()):
+    print(f"star {'OUT' if any(l == 'out' for _, l in ss) else 'DTD'}: {team} " + ', '.join(f"{p['name']} ({l})" for p, l in ss))
 print(f"trust {trust}  data {data.get('generatedAt')}  odds {odds.get('generatedAt')}  venues {odds.get('venues')}")
 
 best = {}
@@ -49,7 +53,19 @@ for (nk, m, line), q in best.items():
     games = played(p, a.league)
     if games and et_date(games[-1]['t']) >= a.date:
         continue  # already played (or playing) on this date
-    pr, info = prob(games, m, line, a.league, adj)
+    # Boost when a star teammate is out today and that absence is new (DTD: flag only, re-check at tip).
+    boost, star_tag = 0.0, ''
+    for star, lvl in out_by_team.get(p['team'], []):
+        if star['id'] == p['id'] or not new_absence(star, games, a.league):
+            continue
+        if lvl == 'out':
+            boost = max(boost, STAR_BOOST.get(m, 0.0))
+            star_tag = f" ★{star['name'].split()[-1]} out"
+        elif not star_tag:
+            star_tag = f" ☆{star['name'].split()[-1]} DTD"
+    if a.boosted and not boost:
+        continue
+    pr, info = prob(games, m, line, a.league, adj, boost)
     if pr is None:
         continue
     i = inj.get(nk)
@@ -64,7 +80,7 @@ for (nk, m, line), q in best.items():
     trs = foul + ('' if tr is None else (' min↑' if tr > 1.05 else ' min↓' if tr < 0.85 else ''))
     venues = ' '.join(f"{v} {round(x * 100)}" for v, x in sorted(both[(nk, m, line)].items()))
     rows.append(dict(edge=trust * (pr - q['cost']), p=pr, q=q, p_name=p['name'], m=m, line=line, game=game,
-                     txt=f"{p['name']} {line}+ {LABEL[m]}{tag}{trs} | {game} | {venues} | model {pr * 100:.0f}% | L10 {info['hits10']}/10 {info['l10']}"))
+                     txt=f"{p['name']} {line}+ {LABEL[m]}{tag}{star_tag}{trs} | {game} | {venues} | model {pr * 100:.0f}% | L10 {info['hits10']}/10 {info['l10']}"))
 
 def show(title, rs):
     print(f'\n== {title} ==')
