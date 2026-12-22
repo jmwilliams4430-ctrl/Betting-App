@@ -588,7 +588,12 @@
    "price": 0.55,
    "stake": 6,
    "p_model": 0.86,
-   "why": "Embiid out, minutes up; 4+ ast in 9 of last 10"
+   "why": "Embiid out, minutes up; 4+ ast in 9 of last 10",
+   "min": 37,
+   "pf": 2,
+   "actual": 5,
+   "result": "hit",
+   "net": 4.91
   },
   {
    "type": "single",
@@ -602,7 +607,12 @@
    "price": 0.22,
    "stake": 3,
    "p_model": 0.56,
-   "why": "Embiid out; 6+ ast in 5 of last 10 at 22c"
+   "why": "Embiid out; 6+ ast in 5 of last 10 at 22c",
+   "min": 37,
+   "pf": 2,
+   "actual": 5,
+   "result": "miss",
+   "net": -3
   },
   {
    "type": "single",
@@ -616,7 +626,12 @@
    "price": 0.32,
    "stake": 3,
    "p_model": 0.57,
-   "why": "Franz Wagner out, minutes up"
+   "why": "Franz Wagner out, minutes up",
+   "min": 28,
+   "pf": 3,
+   "actual": 4,
+   "result": "miss",
+   "net": -3
   },
   {
    "type": "combo",
@@ -632,16 +647,26 @@
      "player": "Anthony Black",
      "m": "ast",
      "line": 4,
-     "p_model": 0.82
+     "p_model": 0.82,
+     "min": 28,
+     "pf": 3,
+     "actual": 4,
+     "result": "hit"
     },
     {
      "league": "nba",
      "player": "Derrick Jones Jr.",
      "m": "pra",
      "line": 10,
-     "p_model": 0.81
+     "p_model": 0.81,
+     "min": 18,
+     "pf": 2,
+     "actual": 20,
+     "result": "hit"
     }
-   ]
+   ],
+   "result": "hit",
+   "net": 3.98
   }
  ]
 }

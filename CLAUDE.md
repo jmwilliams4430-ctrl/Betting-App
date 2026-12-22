@@ -53,6 +53,9 @@ Commit the updated picks.json and adjust.json.
 
 ## What the data has shown so far
 
+- After 34 bets (12/21): 19-15, +$1.61. Legs hit 63% vs model 75%; trust 0.25. Combos 3-2 (+$25), singles
+  -$24. 12/21 went 2-2, +$2.89: Edgecombe 5 ast (4+ hit, 6+ missed by 1); Black 4 ast in 28 min. The Wemby
+  news was priced within ~5 min (Harper 20+ pts 53 -> 59c), so late news only pays if acted on at once.
 - The approach after 30 bets (17-13, -$1): public stats (L10, matchups, DvP) are priced in, so bet on
   things the price may not have caught yet: late injury news (teammate boost), minutes jumps, the cheaper
   venue. Fewer bets: 3-4 on nights with a real reason, none on nights without.
