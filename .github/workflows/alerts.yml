@@ -1,0 +1,38 @@
+name: Injury news check
+
+# Between site builds: read ESPN news and the NBA's official injury report every 10 minutes, push a phone
+# alert the moment a star is ruled out (with the last published prices), then start a full build so the
+# site and prices catch up. Times are UTC: 11am-11pm US Eastern.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '3-59/10 16-23,0-3 * * *'
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: injury-news
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -q pypdf
+      - id: news
+        run: python3 tools/alerts.py --quick
+        env:
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+      - name: Refresh the site and prices
+        if: steps.news.outputs.fired == 'true'
+        run: gh workflow run pages.yml --ref "${{ github.ref_name }}"
+        env:
+          GH_TOKEN: ${{ github.token }}

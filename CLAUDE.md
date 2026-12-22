@@ -36,7 +36,12 @@ Run `node --test test/*.test.mjs` before pushing.
   to the user's phone via ntfy (repo secret `NTFY_TOPIC`; without it, alerts only show on the tab):
   an 18+ ppg star newly ruled OUT since the previous build (with up to 3 teammates' boosted props, edge 3%+),
   and "Today's picks are up" when picks.json gains bets for today. Outs known before today show on the tab
-  marked "likely priced in" but don't buzz the phone. Dry run: `ALERTS_DATA=<dir with nba*.json> ALERTS_NOW=<iso> python3 tools/alerts.py`.
+  marked "likely priced in" but don't buzz the phone.
+  Outs also come from faster sources than ESPN's injury list (`tools/injury_news.py`): ESPN news headlines
+  ("X ruled out Monday for rest") and the NBA's official injury report PDF. `.github/workflows/alerts.yml`
+  checks them every 10 min 11am-11pm ET, pushes a fresh out at once (last published prices, even when no prop
+  clears the bar) and starts a full build. The build writes `data/<league>-news.json`; screen.py treats those
+  players as OUT and prints a `news:` line. Neither job repeats an alert (it checks the ntfy topic's last 12h). Dry run: `ALERTS_DATA=<dir with nba*.json> ALERTS_NOW=<iso> python3 tools/alerts.py`.
 
 ## After the games ("how did we do")
 

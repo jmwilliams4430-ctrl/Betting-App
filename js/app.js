@@ -1109,7 +1109,8 @@ function renderPicksView() {
     ? `<ul class="pk-alerts">${alerts
         .map(
           (a) => `<li><div><b>${esc(a.star)} OUT</b> (${esc(a.team)}) <span class="muted">${a.news === false ? 'known before today, likely priced in' : `news at ${esc(time(a.at))}`}</span></div>
-        <ul>${a.props.map((p) => `<li>${esc(legLabel(p))} · <b>${esc(p.venue)} ${cents(p.price)}</b> <span class="muted">model ${pct(p.p)}</span></li>`).join('')}</ul></li>`,
+        ${a.text ? `<div class="muted">${esc(a.text)} (${esc(a.source)})</div>` : ''}
+        ${a.props.length ? `<ul>${a.props.map((p) => `<li>${esc(legLabel(p))} · <b>${esc(p.venue)} ${cents(p.price)}</b> <span class="muted">model ${pct(p.p)}</span></li>`).join('')}</ul>` : '<div class="muted">No teammate prop clears the model yet.</div>'}</li>`,
         )
         .join('')}</ul>`
     : `<p class="muted">No alerts yet today. When a star gets ruled out and his teammates' props look cheap, they show up here and on your phone.</p>`;

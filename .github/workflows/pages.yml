@@ -41,8 +41,13 @@ jobs:
       - run: npm test
       - name: Pull game logs from ESPN
         run: npm run build:data
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
       - name: Alerts (star ruled out, new picks) to the phone
-        run: python3 tools/alerts.py
+        run: |
+          pip install -q pypdf || true
+          python3 tools/alerts.py
         continue-on-error: true
         env:
           NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}

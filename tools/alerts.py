@@ -1,20 +1,24 @@
 """Live alerts, run by the site build after the data refresh.
 
     python3 tools/alerts.py            # reads ./data, writes data/alerts.json, notifies if NTFY_TOPIC is set
+    python3 tools/alerts.py --quick    # news check between builds (alerts.yml): published data + fresh news
 
 1. Star out: when an 18+ ppg NBA/WNBA player is listed OUT for a game that hasn't started, find his
    teammates' props that the boosted model likes (see model.STAR_BOOST) and alert once per star per day.
 2. New picks: when tools/picks.json gains bets for today, say so.
 
 Notifications go to ntfy (https://ntfy.sh/<NTFY_TOPIC>); the phone app subscribes to the same topic.
-State (what was already sent) lives in the published data/alerts.json, read back from the live site.
+Outs come from ESPN's injury list plus faster sources (tools/injury_news.py: ESPN news headlines and the
+NBA's official injury report). State (what was already sent) lives in the published data/alerts.json and in
+the topic's own recent messages, so the quick check and the full build don't send the same alert twice.
 """
-import json, os, sys, urllib.request
+import json, os, sys, tempfile, urllib.request
 from datetime import datetime, timezone, timedelta
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from model import (name_key, played, prob, adjustments, et_date, stars_out, new_absence,
                    STAR_BOOST, SITE, LABEL, ET)
+import injury_news
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.environ.get('ALERTS_DATA') or os.path.join(ROOT, 'data')
@@ -47,11 +51,14 @@ def local(name):
         return None
 
 
-def star_alerts(league, today, now, sent, trust, adj, before):
+def star_alerts(league, today, now, sent, trust, adj, before, fast):
     data, odds, injf = local(league), local(f'{league}-odds'), local(f'{league}-injuries')
     if not data or not odds or not injf or not injf.get('ok'):
         return []
     inj = {name_key(x['name']): x for x in injf.get('list', [])}
+    for k, v in fast.items():  # news the injury list hasn't caught up with
+        if (inj.get(k) or {}).get('level') != 'out':
+            inj[k] = dict(name=v['name'], status='Out', level='out', source=v['source'], text=v['text'])
     sched = data.get('schedule') or {}
     quotes = {}
     for q in odds.get('quotes', []):
@@ -93,17 +100,20 @@ def star_alerts(league, today, now, sent, trust, adj, before):
                         props.append(dict(player=p['name'], m=q['m'], line=q['line'], league=league,
                                           venue={'K': 'Kalshi', 'P': 'Polymarket'}.get(q['v'], q['v']),
                                           price=q['price'], p=round(pr, 3), edge=round(edge, 3)))
-            if props:
+            # News = he wasn't OUT an hour ago. Outs known since yesterday are shown on the site, not pushed.
+            news = before is None or name_key(star['name']) not in before
+            if props or news:  # breaking news is worth a ping even when no prop clears the bar
                 props.sort(key=lambda x: -x['edge'])
                 # One prop per teammate, best three.
                 seen, best = set(), []
                 for x in props:
                     if x['player'] not in seen:
                         seen.add(x['player']); best.append(x)
-                # News = he wasn't OUT an hour ago. Outs known since yesterday are shown on the site, not pushed.
-                news = before is None or name_key(star['name']) not in before
+                src = inj.get(name_key(star['name'])) or {}
                 out.append(dict(date=today, at=now.strftime('%Y-%m-%dT%H:%M:%SZ'), league=league, team=team,
-                                star=star['name'], tip=g['t'], news=news, props=best[:3]))
+                                star=star['name'], tip=g['t'], news=news, props=best[:3],
+                                source=src.get('source', 'ESPN injuries'), text=src.get('text'),
+                                prices_at=odds.get('generatedAt')))
     return out
 
 
@@ -118,7 +128,32 @@ def notify(topic, title, body, tags='basketball'):
         return False
 
 
+def pushed_titles(topic):
+    """Titles sent to the topic in the last 12 hours (ntfy keeps them), so neither job repeats the other."""
+    try:
+        with urllib.request.urlopen(f'https://ntfy.sh/{topic}/json?poll=1&since=12h', timeout=20) as r:
+            return [json.loads(l).get('title', '') for l in r.read().decode().splitlines() if l.strip()]
+    except Exception as e:
+        print('ntfy poll failed:', e)
+        return []
+
+
+def fetch_published(names):
+    """Quick mode: the live site's data files, into a temp dir."""
+    d = tempfile.mkdtemp()
+    for n in names:
+        j = published(n)
+        if j is not None:
+            with open(os.path.join(d, f'{n}.json'), 'w') as f:
+                json.dump(j, f)
+    return d
+
+
 def main():
+    global DATA
+    quick = '--quick' in sys.argv
+    if quick:
+        DATA = fetch_published([x for l in ('nba', 'wnba') for x in (l, f'{l}-odds', f'{l}-injuries')])
     now = datetime.fromisoformat(os.environ['ALERTS_NOW']) if os.environ.get('ALERTS_NOW') else datetime.now(timezone.utc)
     today = et_date(now.isoformat())
     prev = published('alerts', {'alerts': [], 'picks': {}})
@@ -134,15 +169,40 @@ def main():
               'Alerts are working. You will get one when a star is ruled out or picks go up.', tags='white_check_mark')
               else 'not sent (no NTFY_TOPIC)')
 
-    new = []
+    titles = pushed_titles(topic) if topic else []
+    new, fired = [], 0
     for league in ('nba', 'wnba'):
-        new += star_alerts(league, today, now, sent, trust, adj, was_out(league))
+        data = local(league)
+        log = []
+        fast = injury_news.outs(league, data['players'], now, log) if data else {}
+        print(f'{league} fast sources: ' + '; '.join(log) + (' | ' + ', '.join(f"{v['name']} ({v['source']})" for v in fast.values()) if fast else ''))
+        if not quick and data:
+            with open(os.path.join(DATA, f'{league}-news.json'), 'w') as f:
+                json.dump({'generatedAt': now.isoformat(), 'outs': list(fast.values())}, f)
+        before = was_out(league)
+        for a in star_alerts(league, today, now, sent, trust, adj, before, fast):
+            if quick and not a['news']:
+                continue
+            new.append(a)
     for a in new:
         lines = [f"{x['player']} {x['line']}+ {LABEL[x['m']]}: {x['venue']} {round(x['price'] * 100)}¢ (model {round(x['p'] * 100)}%)" for x in a['props']]
         tip = datetime.fromisoformat(a['tip'].replace('Z', '+00:00')).astimezone(ET).strftime('%-I:%M %p ET')
-        print(f"ALERT{' (news)' if a['news'] else ''} {a['star']} out ({a['team']}, tip {tip}): " + '; '.join(lines))
-        if topic and a['news']:
-            notify(topic, f"{a['star']} OUT — {a['team']} props to check", f"Tip {tip}\n" + '\n'.join(lines))
+        title = f"{a['star']} OUT — {a['team']} props to check"
+        dup = any(t.startswith(f"{a['star']} OUT") for t in titles)
+        print(f"ALERT{' (news)' if a['news'] else ''}{' (already sent)' if dup else ''} {a['star']} out ({a['team']}, tip {tip}, {a['source']}): " + '; '.join(lines))
+        if topic and a['news'] and not dup:
+            when = datetime.fromisoformat(a['prices_at'].replace('Z', '+00:00')).astimezone(ET).strftime('%-I:%M') if a.get('prices_at') else '?'
+            head = f"{a['text']} ({a['source']})" if a.get('text') else a['source']
+            body = f"Prices as of {when}:\n" + '\n'.join(lines) if lines else "No teammate prop clears the model's bar yet: check the lines."
+            if notify(topic, title, f"{head}\nTip {tip}. {body}"):
+                fired += 1
+    if quick:
+        # Refresh prices with a full build when there's news; it records the alert on the site.
+        if fired and os.environ.get('GITHUB_OUTPUT'):
+            with open(os.environ['GITHUB_OUTPUT'], 'a') as f:
+                f.write('fired=true\n')
+        print(f'quick: {len(new)} news alerts, {fired} sent')
+        return
     alerts += new
 
     try:

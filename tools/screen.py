@@ -24,6 +24,14 @@ try:
     inj = {name_key(x['name']): x for x in load(f'{a.league}-injuries', a.local).get('list', [])}
 except Exception:
     inj = {}
+# Outs from ESPN news / the NBA's official report that the injury list hasn't caught up with (alerts.py writes it).
+try:
+    for o in load(f'{a.league}-news', a.local).get('outs', []):
+        if (inj.get(name_key(o['name'])) or {}).get('level') != 'out':
+            inj[name_key(o['name'])] = dict(name=o['name'], status=f"Out ({o['source']})", level='out')
+            print(f"news: {o['name']} OUT - {o['text']} ({o['source']})")
+except Exception:
+    pass
 adj = adjustments()
 # How far to trust the model over the market price (grade.py --learn fits it; 0.5 until there is data).
 trust = adj.get('trust', 0.5)
