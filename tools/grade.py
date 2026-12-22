@@ -7,13 +7,15 @@ picks.json holds every bet I recommend: singles and combos (with legs). Results 
 into it, so it is the running record.
 """
 import argparse, collections, json, os
-from model import load, name_key, played, STATS, LABEL, et_date, HERE
+from model import (load, name_key, played, STATS, LABEL, et_date, HERE, adjustments, calibrate, fit_calib,
+                   close_key)
 
 ap = argparse.ArgumentParser()
 ap.add_argument('--learn', action='store_true')
 ap.add_argument('--local')
+ap.add_argument('--picks', help='another picks file (testing)')
 a = ap.parse_args()
-path = os.path.join(HERE, 'picks.json')
+path = a.picks or os.path.join(HERE, 'picks.json')
 book = json.load(open(path))
 cache = {}
 
@@ -89,10 +91,16 @@ for k in sorted(by):
     summary(k, by[k])
 
 # Leg-level calibration: every single and every combo leg, model chance vs what happened.
+# Bets logged before 12/22 have only p_model, which was the uncalibrated (raw) model.
 legs = [l for b in book['bets'] for l in (b['legs'] if b['type'] == 'combo' else [b]) if l.get('result') in ('hit', 'miss') and l.get('p_model')]
+for l in legs:
+    l.setdefault('p_raw', l['p_model'])
 if legs:
-    hit = sum(l['result'] == 'hit' for l in legs) / len(legs); pm = sum(l['p_model'] for l in legs) / len(legs)
-    print(f'\nLegs {len(legs)}: hit {hit * 100:.0f}% vs model {pm * 100:.0f}%')
+    hit = sum(l['result'] == 'hit' for l in legs) / len(legs)
+    raw = sum(l['p_raw'] for l in legs) / len(legs)
+    k = adjustments().get('calib', 1.0)
+    cal = sum(calibrate(l['p_raw'], {'calib': k}) for l in legs) / len(legs)
+    print(f'\nLegs {len(legs)}: hit {hit * 100:.0f}% vs model {raw * 100:.0f}% raw, {cal * 100:.0f}% calibrated (k {k})')
     close = [l for l in legs if l['result'] == 'miss' and isinstance(l.get('actual'), (int, float)) and l['line'] - l['actual'] <= max(1, l['line'] * 0.05)]
     if close:
         print('Near misses:', ', '.join(f"{l['player']} {l['line']}+ {LABEL[l['m']]} ({l['actual']})" for l in close))
@@ -101,24 +109,51 @@ fouled = [l for l in legs if l['result'] == 'miss' and (l.get('pf') or 0) >= 5]
 if fouled:
     print('Foul trouble (5+ fouls):', ', '.join(f"{l['player']} ({l['pf']} PF, {l.get('min')} min)" for l in fouled))
 
+# Closing line: the price just before tip (alerts.py snapshots it every build) vs the price we bet.
+# Beating the close is the quickest sign the picks are good, long before the record can show it.
+try:
+    closing = load('closing', a.local).get('prices', {})
+except Exception:
+    closing = {}
+for b in book['bets']:
+    for l in (b['legs'] if b['type'] == 'combo' else [b]):
+        c = closing.get(close_key(b['slate'], l['player'], l['m'], l['line']))
+        if c and l.get('close') is None:
+            v = {'Kalshi': 'K', 'Polymarket': 'P'}.get(b.get('venue'))
+            ps = {k_: x for k_, x in c.items() if k_ in ('K', 'P')}
+            if ps:
+                l['close'] = ps.get(v, min(ps.values()))
+json.dump(book, open(path, 'w'), indent=1)
+clv = [b for b in book['bets'] if b['type'] == 'single' and b.get('close') is not None]
+if clv:
+    d = [b['close'] - b['price'] for b in clv]
+    print(f"\nClosing line ({len(clv)} singles): avg {sum(d) / len(d) * 100:+.1f}c vs our price, "
+          f"beat the close {sum(x > 0 for x in d)}, matched {sum(x == 0 for x in d)}, worse {sum(x < 0 for x in d)}")
+    for b in clv[-8:]:
+        print(f"  {b['slate']} {b['player']} {b['line']}+ {LABEL[b['m']]}: bet {b['price'] * 100:.0f}c, close {b['close'] * 100:.0f}c")
+
 if a.learn:
     # Only adjust a stat once it has 30+ graded legs, and by at most 5 points, half the gap.
+    kc = fit_calib(legs)
+    cal = lambda x: calibrate(x, {'calib': kc})
     groups = collections.defaultdict(list)
     for l in legs:
         groups[f"{l['league']}:{l['m']}"].append(l)
     adj = {}
     for k, ls in groups.items():
         if len(ls) >= 30:
-            gap = sum((l['result'] == 'hit') - l['p_model'] for l in ls) / len(ls)
+            gap = sum((l['result'] == 'hit') - cal(l['p_raw']) for l in ls) / len(ls)
             adj[k] = round(max(-0.05, min(0.05, gap / 2)), 3)
     # Trust: do bets where the model beat the price by more actually do better than the price?
     # Least-squares slope of (result - price) on (model - price), shrunk toward 0.5 with 30 bets' weight.
     singles = [b for b in done if b['type'] == 'single' and b.get('p_model')]
-    xs = [(b['p_model'] - b['price'], (b['result'] == 'hit') - b['price']) for b in singles]
+    xs = [(cal(b.get('p_raw', b['p_model'])) - b['price'], (b['result'] == 'hit') - b['price']) for b in singles]
     sxx = sum(x * x for x, _ in xs)
     est = max(0.0, min(1.0, sum(x * y for x, y in xs) / sxx)) if sxx else 0.5
     n = len(xs)
     adj['trust'] = round((n * est + 30 * 0.5) / (n + 30), 3)
     adj['trust_bets'] = n
+    adj['calib'] = kc
+    adj['calib_legs'] = len(legs)
     json.dump(adj, open(os.path.join(HERE, 'adjust.json'), 'w'), indent=1)
     print('\nadjust.json:', adj)

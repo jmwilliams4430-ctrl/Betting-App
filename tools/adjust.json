@@ -1,4 +1,6 @@
 {
  "trust": 0.254,
- "trust_bets": 29
+ "trust_bets": 29,
+ "calib": 0.755,
+ "calib_legs": 43
 }

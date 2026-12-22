@@ -23,9 +23,10 @@ Run `node --test test/*.test.mjs` before pushing.
    (12/21: KAT 15+ pts at 93% with Brunson out), so the edge is in news that breaks late: run the build
    and `--boosted` again 60-90 min before tip, after injury reports update.
 3. Give a table: bet, venue (cheaper one), units, stake, payout if it hits. The user's unit is **$3** (was $5 through 12/18).
-   Default shape: ~75-80% singles at the listed lines, one 2-3 leg combo (each leg 72%+ model, different
-   games) for ~20-25%. Don't stack two bets on the same game unless they're the best by far.
-4. **Log every recommended bet in `tools/picks.json`** (stake, price, p_model, combo legs) and commit it.
+   Default shape: ~75-80% singles at the listed lines, one 2-3 leg combo (each leg 70%+ calibrated model,
+   different games) for ~20-25%. Don't stack two bets on the same game unless they're the best by far.
+4. **Log every recommended bet in `tools/picks.json`** (stake, price, p_model = the screen's calibrated "model",
+   p_raw = its "raw" number, combo legs with both) and commit it.
    That's how the picks get graded and the model learns.
 
 ## My picks tab and phone alerts
@@ -48,11 +49,18 @@ Run `node --test test/*.test.mjs` before pushing.
 `python3 tools/grade.py --learn` grades `tools/picks.json` from the site's box scores, prints the record
 (overall, per night, singles vs combos, by stat and price band) and refreshes `tools/adjust.json`:
 - `trust`: how much the model's disagreement with the market has paid off (starts 0.5, shrunk toward it).
-- `<league>:<stat>`: per-stat correction, only after 30+ graded legs, max +/-5 points.
+- `calib`: overall pull toward 50% fitted on every graded leg (slope through 50%, 30 legs' weight on 1 = none).
+  model.prob() returns the calibrated chance (info['raw'] is the uncalibrated one). 12/22: 0.755, so raw 75% -> 69%.
+- `<league>:<stat>`: per-stat correction on the calibrated scale, only after 30+ graded legs, max +/-5 points.
+- **Closing line:** every build snapshots each logged pick's prices until its game starts (`data/closing.json`,
+  alerts.py); grade.py stores `close` on each bet and prints how our price compared with the close. Beating the
+  close over 40-60 bets is the earliest real sign of an edge; the win-loss record takes hundreds.
 Commit the updated picks.json and adjust.json.
 
 ## What the data has shown so far
 
+- 12/22: the trust fit's raw slope is 0 (bets where the model disagreed with the price more did no better), so
+  trust 0.25 is just the prior. Until closing-line data says otherwise, treat the market price as the anchor.
 - After 34 bets (12/21): 19-15, +$1.61. Legs hit 63% vs model 75%; trust 0.25. Combos 3-2 (+$25), singles
   -$24. 12/21 went 2-2, +$2.89: Edgecombe 5 ast (4+ hit, 6+ missed by 1); Black 4 ast in 28 min. The Wemby
   news was priced within ~5 min (Harper 20+ pts 53 -> 59c), so late news only pays if acted on at once.

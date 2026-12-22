@@ -88,7 +88,7 @@ for (nk, m, line), q in best.items():
     trs = foul + ('' if tr is None else (' min↑' if tr > 1.05 else ' min↓' if tr < 0.85 else ''))
     venues = ' '.join(f"{v} {round(x * 100)}" for v, x in sorted(both[(nk, m, line)].items()))
     rows.append(dict(edge=trust * (pr - q['cost']), p=pr, q=q, p_name=p['name'], m=m, line=line, game=game,
-                     txt=f"{p['name']} {line}+ {LABEL[m]}{tag}{star_tag}{trs} | {game} | {venues} | model {pr * 100:.0f}% | L10 {info['hits10']}/10 {info['l10']}"))
+                     txt=f"{p['name']} {line}+ {LABEL[m]}{tag}{star_tag}{trs} | {game} | {venues} | model {pr * 100:.0f}% (raw {info['raw'] * 100:.0f}) | L10 {info['hits10']}/10 {info['l10']}"))
 
 def show(title, rs):
     print(f'\n== {title} ==')
@@ -97,4 +97,5 @@ def show(title, rs):
 
 rows.sort(key=lambda r: -r['edge'])
 show('Best value (edge, any price)', [r for r in rows if r['p'] >= 0.5])
-show('Combo legs (model 72%+, edge > 0)', [r for r in rows if r['p'] >= 0.72 and r['edge'] > 0])
+# The model is calibrated now (adjust.json `calib`), so 70% here is about what 77% raw used to be.
+show('Combo legs (model 70%+, edge > 0)', [r for r in rows if r['p'] >= 0.70 and r['edge'] > 0])

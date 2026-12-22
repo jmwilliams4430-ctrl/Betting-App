@@ -15,7 +15,8 @@
    "stake": 15,
    "actual": 6,
    "result": "hit",
-   "net": 6.43
+   "net": 6.43,
+   "p_raw": 0.736
   },
   {
    "league": "nba",
@@ -30,7 +31,8 @@
    "stake": 10,
    "actual": 13,
    "result": "hit",
-   "net": 9.61
+   "net": 9.61,
+   "p_raw": 0.546
   },
   {
    "league": "nba",
@@ -45,7 +47,8 @@
    "stake": 10,
    "actual": 4,
    "result": "hit",
-   "net": 6.95
+   "net": 6.95,
+   "p_raw": 0.762
   },
   {
    "league": "nfl",
@@ -60,7 +63,8 @@
    "stake": 15,
    "actual": 39,
    "result": "miss",
-   "net": -15
+   "net": -15,
+   "p_raw": 0.721
   },
   {
    "league": "nfl",
@@ -75,7 +79,8 @@
    "stake": 10,
    "actual": 1,
    "result": "hit",
-   "net": 4.08
+   "net": 4.08,
+   "p_raw": 0.77
   },
   {
    "league": "nfl",
@@ -90,7 +95,8 @@
    "stake": 10,
    "actual": 0,
    "result": "miss",
-   "net": -10
+   "net": -10,
+   "p_raw": 0.732
   },
   {
    "type": "combo",
@@ -106,7 +112,8 @@
      "line": 4,
      "p_model": 0.736,
      "actual": 6,
-     "result": "hit"
+     "result": "hit",
+     "p_raw": 0.736
     },
     {
      "league": "nfl",
@@ -115,7 +122,8 @@
      "line": 3,
      "p_model": 0.822,
      "actual": 4,
-     "result": "hit"
+     "result": "hit",
+     "p_raw": 0.822
     },
     {
      "league": "nfl",
@@ -124,7 +132,8 @@
      "line": 40,
      "p_model": 0.782,
      "actual": 39,
-     "result": "miss"
+     "result": "miss",
+     "p_raw": 0.782
     }
    ],
    "p_model": 0.473,
@@ -147,7 +156,8 @@
    "net": -15,
    "why_missed": "foul trouble: 5 fouls in 16 min",
    "pf": 5,
-   "min": 16
+   "min": 16,
+   "p_raw": 0.737
   },
   {
    "league": "nba",
@@ -162,7 +172,8 @@
    "stake": 15,
    "actual": 22,
    "result": "hit",
-   "net": 8.81
+   "net": 8.81,
+   "p_raw": 0.768
   },
   {
    "league": "nba",
@@ -177,7 +188,8 @@
    "stake": 10,
    "actual": 6,
    "result": "miss",
-   "net": -10
+   "net": -10,
+   "p_raw": 0.674
   },
   {
    "league": "nba",
@@ -192,7 +204,8 @@
    "stake": 10,
    "actual": 3,
    "result": "hit",
-   "net": 4.93
+   "net": 4.93,
+   "p_raw": 0.711
   },
   {
    "league": "nba",
@@ -207,7 +220,8 @@
    "stake": 10,
    "actual": 18,
    "result": "hit",
-   "net": 5.15
+   "net": 5.15,
+   "p_raw": 0.672
   },
   {
    "type": "combo",
@@ -223,7 +237,8 @@
      "line": 40,
      "p_model": 0.796,
      "actual": 44,
-     "result": "hit"
+     "result": "hit",
+     "p_raw": 0.796
     },
     {
      "league": "nba",
@@ -232,7 +247,8 @@
      "line": 6,
      "p_model": 0.811,
      "actual": 6,
-     "result": "hit"
+     "result": "hit",
+     "p_raw": 0.811
     },
     {
      "league": "nba",
@@ -241,7 +257,8 @@
      "line": 20,
      "p_model": 0.882,
      "actual": 23,
-     "result": "hit"
+     "result": "hit",
+     "p_raw": 0.882
     }
    ],
    "p_model": 0.569,
@@ -261,7 +278,8 @@
    "p_model": 0.7,
    "actual": 9,
    "result": "miss",
-   "net": -9
+   "net": -9,
+   "p_raw": 0.7
   },
   {
    "type": "single",
@@ -278,7 +296,8 @@
    "pf": 4,
    "actual": 13,
    "result": "hit",
-   "net": 5.75
+   "net": 5.75,
+   "p_raw": 0.76
   },
   {
    "type": "single",
@@ -295,7 +314,8 @@
    "pf": 1,
    "actual": 23,
    "result": "hit",
-   "net": 4.17
+   "net": 4.17,
+   "p_raw": 0.74
   },
   {
    "type": "single",
@@ -312,7 +332,8 @@
    "pf": 4,
    "actual": 5,
    "result": "hit",
-   "net": 2.57
+   "net": 2.57,
+   "p_raw": 0.81
   },
   {
    "type": "single",
@@ -329,7 +350,8 @@
    "pf": 3,
    "actual": 3,
    "result": "miss",
-   "net": -6
+   "net": -6,
+   "p_raw": 0.78
   },
   {
    "type": "combo",
@@ -348,7 +370,8 @@
      "min": 35,
      "pf": 4,
      "actual": 25,
-     "result": "hit"
+     "result": "hit",
+     "p_raw": 0.88
     },
     {
      "league": "nfl",
@@ -357,7 +380,8 @@
      "line": 30,
      "p_model": 0.83,
      "actual": 25,
-     "result": "miss"
+     "result": "miss",
+     "p_raw": 0.83
     },
     {
      "league": "nba",
@@ -368,7 +392,8 @@
      "min": 40,
      "pf": 1,
      "actual": 16,
-     "result": "miss"
+     "result": "miss",
+     "p_raw": 0.81
     }
    ],
    "result": "miss",
@@ -387,7 +412,8 @@
    "p_model": 0.74,
    "actual": 4,
    "result": "hit",
-   "net": 3.38
+   "net": 3.38,
+   "p_raw": 0.74
   },
   {
    "type": "single",
@@ -402,7 +428,8 @@
    "p_model": 0.65,
    "actual": 5,
    "result": "hit",
-   "net": 2.77
+   "net": 2.77,
+   "p_raw": 0.65
   },
   {
    "type": "single",
@@ -418,7 +445,8 @@
    "actual": 167,
    "result": "miss",
    "net": -9,
-   "source": "user"
+   "source": "user",
+   "p_raw": 0.7
   },
   {
    "type": "single",
@@ -434,7 +462,8 @@
    "actual": 19,
    "result": "miss",
    "net": -6,
-   "source": "user"
+   "source": "user",
+   "p_raw": 0.77
   },
   {
    "type": "single",
@@ -449,7 +478,8 @@
    "p_model": 0.72,
    "actual": 125,
    "result": "hit",
-   "net": 4.53
+   "net": 4.53,
+   "p_raw": 0.72
   },
   {
    "type": "single",
@@ -466,7 +496,8 @@
    "pf": 4,
    "actual": 17,
    "result": "miss",
-   "net": -9
+   "net": -9,
+   "p_raw": 0.77
   },
   {
    "type": "single",
@@ -483,7 +514,8 @@
    "pf": 3,
    "actual": 7,
    "result": "miss",
-   "net": -6
+   "net": -6,
+   "p_raw": 0.82
   },
   {
    "type": "single",
@@ -500,7 +532,8 @@
    "pf": 3,
    "actual": 18,
    "result": "hit",
-   "net": 5.11
+   "net": 5.11,
+   "p_raw": 0.71
   },
   {
    "type": "combo",
@@ -519,7 +552,8 @@
      "min": 34,
      "pf": 1,
      "actual": 15,
-     "result": "hit"
+     "result": "hit",
+     "p_raw": 0.83
     },
     {
      "league": "nba",
@@ -530,7 +564,8 @@
      "min": 34,
      "pf": 3,
      "actual": 28,
-     "result": "hit"
+     "result": "hit",
+     "p_raw": 0.81
     },
     {
      "league": "nba",
@@ -540,7 +575,8 @@
      "p_model": 0.76,
      "result": "hit",
      "actual": 6,
-     "source": "user: 6 ast at half"
+     "source": "user: 6 ast at half",
+     "p_raw": 0.76
     }
    ],
    "result": "hit",
@@ -559,7 +595,8 @@
    "p_model": 0.66,
    "actual": 7,
    "result": "miss",
-   "net": -6
+   "net": -6,
+   "p_raw": 0.66
   },
   {
    "type": "single",
@@ -574,7 +611,8 @@
    "p_model": 0.59,
    "actual": 46,
    "result": "hit",
-   "net": 3.98
+   "net": 3.98,
+   "p_raw": 0.59
   },
   {
    "type": "single",
@@ -593,7 +631,8 @@
    "pf": 2,
    "actual": 5,
    "result": "hit",
-   "net": 4.91
+   "net": 4.91,
+   "p_raw": 0.86
   },
   {
    "type": "single",
@@ -612,7 +651,8 @@
    "pf": 2,
    "actual": 5,
    "result": "miss",
-   "net": -3
+   "net": -3,
+   "p_raw": 0.56
   },
   {
    "type": "single",
@@ -631,7 +671,8 @@
    "pf": 3,
    "actual": 4,
    "result": "miss",
-   "net": -3
+   "net": -3,
+   "p_raw": 0.57
   },
   {
    "type": "combo",
@@ -651,7 +692,8 @@
      "min": 28,
      "pf": 3,
      "actual": 4,
-     "result": "hit"
+     "result": "hit",
+     "p_raw": 0.82
     },
     {
      "league": "nba",
@@ -662,7 +704,8 @@
      "min": 18,
      "pf": 2,
      "actual": 20,
-     "result": "hit"
+     "result": "hit",
+     "p_raw": 0.81
     }
    ],
    "result": "hit",

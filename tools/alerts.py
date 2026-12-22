@@ -17,7 +17,7 @@ from datetime import datetime, timezone, timedelta
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from model import (name_key, played, prob, adjustments, et_date, stars_out, new_absence,
-                   STAR_BOOST, SITE, LABEL, ET)
+                   STAR_BOOST, SITE, LABEL, ET, close_key)
 import injury_news
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -128,6 +128,38 @@ def notify(topic, title, body, tags='basketball'):
         return False
 
 
+def snapshot_closing(book, now, today):
+    """Each logged pick's prices, refreshed every build until its game starts: the last one is the close.
+    Kept in data/closing.json (merged with the published copy, 7 days); grade.py compares it to our price."""
+    prev = published('closing', {}) or {}
+    keep = et_date((now - timedelta(days=7)).isoformat())
+    prices = {k: v for k, v in (prev.get('prices') or {}).items() if k.split('|')[0] >= keep}
+    cache, n = {}, 0
+    for b in book.get('bets', []):
+        if b.get('slate', '') < today:
+            continue
+        for l in (b['legs'] if b['type'] == 'combo' else [b]):
+            league = l.get('league') or b.get('league')
+            if league not in cache:
+                d, o = local(league), local(f'{league}-odds')
+                cache[league] = (d and {name_key(p['name']): p for p in d['players']}, (d or {}).get('schedule') or {}, o)
+            players, sched, odds = cache[league]
+            if not players or not odds:
+                continue
+            nk = name_key(l['player'])
+            tip = (sched.get((players.get(nk) or {}).get('team')) or {}).get('t')
+            if tip and now >= datetime.fromisoformat(tip.replace('Z', '+00:00')):
+                continue  # started: keep the last pre-game prices
+            qs = {q['v']: q['price'] for q in odds.get('quotes', []) if q.get('date') == b['slate']
+                  and q['m'] == l['m'] and q['line'] == l['line'] and name_key(q['name']) == nk}
+            if qs:
+                prices[close_key(b['slate'], l['player'], l['m'], l['line'])] = dict(qs, at=now.strftime('%Y-%m-%dT%H:%M:%SZ'))
+                n += 1
+    with open(os.path.join(DATA, 'closing.json'), 'w') as f:
+        json.dump({'generatedAt': now.isoformat(), 'prices': prices}, f)
+    print(f'closing: {n} pick prices updated, {len(prices)} kept')
+
+
 def pushed_titles(topic):
     """Titles sent to the topic in the last 12 hours (ntfy keeps them), so neither job repeats the other."""
     try:
@@ -207,9 +239,13 @@ def main():
 
     try:
         book = json.load(open(os.path.join(ROOT, 'tools', 'picks.json')))
-        todays = [b for b in book.get('bets', []) if b.get('slate') == today]
     except Exception:
-        todays = []
+        book = {'bets': []}
+    todays = [b for b in book.get('bets', []) if b.get('slate') == today]
+    try:
+        snapshot_closing(book, now, today)
+    except Exception as e:
+        print('closing snapshot failed:', e)
     if len(todays) > picks_sent.get(today, 0):
         stake = sum(b['stake'] for b in todays)
         msg = f"{len(todays)} bets, ${stake:.0f} total. Open My picks for the list."

@@ -127,11 +127,40 @@ def prob(games, m, line, league, adj=None, boost=0.0):
         trend = m3 / m10 if m10 else None
         if trend is not None:
             p += 0.04 if trend > 1.05 else -0.02 if trend < 0.85 else 0
-    # What graded picks have taught us so far (written by grade.py once a group has enough results).
+    p += boost
+    raw = min(max(p, 0.02), 0.97)
+    # What graded picks have taught us so far (grade.py --learn): an overall pull toward 50%, then a
+    # per-stat correction once a stat has enough results.
+    p = calibrate(raw, adj)
     a = (adj or {}).get(f'{league}:{m}')
     if isinstance(a, (int, float)):
         p += a
-    p += boost
     p = min(max(p, 0.02), 0.97)
     l10 = [STATS[m](g) for g in games[-10:]]
-    return p, {'l10': l10, 'hits10': sum((v or 0) >= line for v in l10), 'trend': trend}
+    return p, {'l10': l10, 'hits10': sum((v or 0) >= line for v in l10), 'trend': trend, 'raw': raw}
+
+
+def close_key(slate, player, m, line):
+    """Key for a bet's closing price in data/closing.json."""
+    return f'{slate}|{name_key(player)}|{m}|{line}'
+
+
+CALIB_PRIOR = 30  # legs' worth of weight on "no correction" (k = 1)
+
+
+def calibrate(p, adj=None):
+    """Pull the model toward 50% by the slope graded picks have earned (adjust.json `calib`, 1 = none).
+    On the picks we actually bet the model has run hot (12/21: legs 63% vs model 75%)."""
+    k = (adj or {}).get('calib', 1.0)
+    return 0.5 + k * (p - 0.5)
+
+
+def fit_calib(legs):
+    """Least-squares slope of (hit - 0.5) on (raw model - 0.5) through 50%, shrunk toward 1."""
+    xs = [(l['p_raw'] - 0.5, (l['result'] == 'hit') - 0.5) for l in legs]
+    if not xs:
+        return 1.0
+    sxx = sum(x * x for x, _ in xs)
+    sxy = sum(x * y for x, y in xs)
+    w = CALIB_PRIOR * sxx / len(xs)
+    return round(min(max((sxy + w) / (sxx + w), 0.3), 1.0), 3)
